@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Design-language tokens — extracted from cachemeifyoucan.dev, mapped into
+   Tailwind v4 @theme (so utilities read: bg-bg, bg-card, border-line,
+   text-ink-muted, text-violet, font-heading, font-pixel, ...). */
+@theme {
+  --color-bg: #0a0e14;
+  --color-card: #0f1319;
+  --color-card-hover: #141920;
+  --color-line: #1a1f2b;
+  --color-line-bright: #2a3040;
+  --color-ink: #d4dae4;
+  --color-ink-muted: #6b7688;
+  --color-ink-subtle: #3d4555;
+  --color-violet: #a78bfa;
+  --color-sky: #7dd3fc;
+  --color-mint: #6ee7b7;
+  --color-amber: #fbbf24;
+  --color-pink: #f472b6;
+  --font-body: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: "Chakra Petch", "JetBrains Mono", sans-serif;
+  --font-pixel: "Press Start 2P", monospace;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+#root {
+  min-height: 100vh;
+}

@@ -1,6 +1,6 @@
 """Tests for the v1 co-occurrence graph (pipeline/graph.py, docs §4) and the
-build's tolerance of a partially rewritten labels.jsonl. Stdlib only, no network,
-small synthetic fixtures — nothing from the real data dir.
+data export's tolerance of a partially rewritten labels.jsonl. Stdlib only,
+no network, small synthetic fixtures — nothing from the real data dir.
 """
 import importlib.util
 import json
@@ -52,8 +52,10 @@ def _edges(graph):
     return {(e['source'], e['target']): e['weight'] for e in graph['edges']}
 
 
-def _load_build():
-    spec = importlib.util.spec_from_file_location('flowroll_build', ROOT / 'site' / 'build.py')
+def _load_export():
+    """Load pipeline/export_site_data.py (replaced site/build.py)."""
+    spec = importlib.util.spec_from_file_location(
+        'flowroll_export', ROOT / 'pipeline' / 'export_site_data.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -145,7 +147,7 @@ class GraphTests(unittest.TestCase):
 
 class BuildLabelLoadingTests(unittest.TestCase):
     def test_load_labels_tolerates_truncated_last_line(self):
-        build = _load_build()
+        export = _load_export()
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'labels.jsonl'
             path.write_text(
@@ -153,14 +155,13 @@ class BuildLabelLoadingTests(unittest.TestCase):
                             'positions': ['mount'], 'techniques': ['armbar']}) + '\n' +
                 json.dumps({'video_id': 'bbbbbbbbbbb', 'kind': 'match'}) + '\n' +
                 '{"video_id": "ccccccccc", "ki')  # cut off mid-write by the labeler
-            build.LABELS = str(path)
-            labels = build.load_labels()
+            labels = export.load_labels(str(path))
             self.assertEqual(set(labels), {'aaaaaaaaaaa', 'bbbbbbbbbbb'})
 
     def test_load_labels_missing_file(self):
-        build = _load_build()
-        build.LABELS = str(Path(tempfile.gettempdir()) / 'does-not-exist-labels.jsonl')
-        self.assertEqual(build.load_labels(), {})
+        export = _load_export()
+        path = str(Path(tempfile.gettempdir()) / 'does-not-exist-labels.jsonl')
+        self.assertEqual(export.load_labels(path), {})
 
 
 if __name__ == '__main__':

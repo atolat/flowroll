@@ -1,0 +1,181 @@
+"""Tests for pipeline/export_site_data.py (build-time web/ data export).
+
+Stdlib only, no network, small synthetic fixtures — nothing from the real
+data dir. Covers: labels.jsonl tolerance of partial lines, row merging
+(dead rule, sort order, thumbnails), site.json payload shape, and the
+graph.json delegation to pipeline/graph.py.
+"""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from pipeline import export_site_data as ex
+from pipeline import graph as gmod
+
+RANKED_VIDEOS = [
+    {'video_id': 'aaaaaaaaaaaa', 'score': 12.0, 'n_recommender_posts': 5,
+     'n_months': 3, 'sample_titles': ['t1', 't2', 't3']},
+    {'video_id': 'bbbbbbbbbbbb', 'score': 9.0, 'n_recommender_posts': 3,
+     'n_months': 2, 'sample_titles': []},
+    {'video_id': 'cccccccccccc', 'score': 7.0, 'n_recommender_posts': 2,
+     'n_months': 1, 'sample_titles': ['x']},
+    {'video_id': 'dddddddddddd', 'score': 20.0, 'n_recommender_posts': 9,
+     'n_months': 5, 'sample_titles': []},            # dead via meta flag
+    {'video_id': 'eeeeeeeeeeee', 'score': 15.0, 'n_recommender_posts': 6,
+     'n_months': 4, 'sample_titles': []},            # dead: missing title
+    {'video_id': 'ffffffffffff', 'score': 4.0, 'n_recommender_posts': 1,
+     'n_months': 1, 'sample_titles': []},            # no label row
+]
+META = {
+    'aaaaaaaaaaaa': {'title': 'Armbar from closed guard', 'channel': 'Chan A',
+                     'dead': False},
+    'bbbbbbbbbbbb': {'title': 'Mount escape drill', 'channel': 'Chan B',
+                     'dead': False},
+    'cccccccccccc': {'title': 'Side control press', 'channel': 'Chan C',
+                     'dead': False},
+    'dddddddddddd': {'title': 'Dead flagged', 'channel': 'Chan D',
+                     'dead': True},
+    'eeeeeeeeeeee': {'title': '', 'channel': '', 'dead': False},
+    'ffffffffffff': {'title': 'Unlabeled video', 'channel': 'Chan F',
+                     'dead': False},
+}
+LABELS = {
+    'aaaaaaaaaaaa': {'kind': 'technique', 'positions': ['closed-guard'],
+                     'techniques': ['armbar'], 'needs_manual': False},
+    'bbbbbbbbbbbb': {'kind': 'drill', 'positions': ['mount'],
+                     'techniques': ['mount-escape'], 'needs_manual': True},
+    'cccccccccccc': {'kind': 'technique', 'positions': ['side-control'],
+                     'techniques': ['armbar'], 'needs_manual': False},
+    'dddddddddddd': {'kind': 'match', 'positions': [], 'techniques': [],
+                     'needs_manual': False},
+    'eeeeeeeeeeee': {'kind': 'news', 'positions': [], 'techniques': [],
+                     'needs_manual': False},
+}
+# labels.jsonl text: complete lines + a truncated final line + a blank line
+LABELS_TEXT = "\n".join(
+    json.dumps({**row, "video_id": vid}) for vid, row in LABELS.items()) + \
+    "\n" + '{"kind": "technique", "video_id": "ZZZZZZZZZZZ", "pos\n' + "\n"
+
+
+class Fixture:
+    """Writes the three data files into a fresh temp dir."""
+
+    def __init__(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="flowroll-export-test-"))
+        self.out = self.dir / "out"
+        self.data = self.dir / "data"
+        self.data.mkdir()
+        (self.data / "ranked.json").write_text(json.dumps(
+            {'generated_utc': '2026-12-06T00:00:00Z',
+             'n_videos': len(RANKED_VIDEOS), 'videos': RANKED_VIDEOS}))
+        (self.data / "videos_meta.json").write_text(json.dumps(META))
+        (self.data / "labels.jsonl").write_text(LABELS_TEXT)
+
+    def teardown(self):
+        import shutil
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+class LoadLabelsTests(unittest.TestCase):
+    def test_skips_partial_and_blank_lines(self):
+        fx = Fixture()
+        self.addCleanup(fx.teardown)
+        labels = ex.load_labels(str(fx.data / "labels.jsonl"))
+        self.assertEqual(set(labels), set(LABELS))  # no ZZZZ row, no crash
+
+    def test_missing_file_returns_empty(self):
+        self.assertEqual(ex.load_labels("/nonexistent/labels.jsonl"), {})
+
+
+class MergeVideosTests(unittest.TestCase):
+    def setUp(self):
+        self.videos, self.ok, self.dead = ex.merge_videos(
+            RANKED_VIDEOS, META, LABELS)
+
+    def test_sorted_by_score_dead_last(self):
+        self.assertEqual([v['video_id'] for v in self.videos],
+                         ['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'cccccccccccc',
+                          'ffffffffffff', 'dddddddddddd', 'eeeeeeeeeeee'])
+
+    def test_dead_rule_and_flags(self):
+        by_id = {v['video_id']: v for v in self.videos}
+        self.assertTrue(by_id['dddddddddddd']['dead'])   # meta flag
+        self.assertTrue(by_id['eeeeeeeeeeee']['dead'])   # missing title
+        self.assertFalse(by_id['aaaaaaaaaaaa']['dead'])
+
+    def test_thumb_url_live_vs_dead(self):
+        by_id = {v['video_id']: v for v in self.videos}
+        self.assertEqual(by_id['aaaaaaaaaaaa']['thumb'],
+                         'https://i.ytimg.com/vi/aaaaaaaaaaaa/mqdefault.jpg')
+        self.assertEqual(by_id['dddddddddddd']['thumb'], '')
+
+    def test_label_merge_and_missing_label(self):
+        by_id = {v['video_id']: v for v in self.videos}
+        self.assertEqual(by_id['aaaaaaaaaaaa']['kind'], 'technique')
+        self.assertEqual(by_id['aaaaaaaaaaaa']['positions'], ['closed-guard'])
+        self.assertEqual(by_id['aaaaaaaaaaaa']['techniques'], ['armbar'])
+        self.assertTrue(by_id['bbbbbbbbbbbb']['needs_manual'])
+        self.assertEqual(by_id['ffffffffffff']['kind'], 'unknown')
+        self.assertEqual(by_id['ffffffffffff']['positions'], [])
+
+    def test_resolved_counts(self):
+        self.assertEqual((self.ok, self.dead), (5, 1))
+
+
+class MainTests(unittest.TestCase):
+    def test_main_writes_site_and_graph_json(self):
+        fx = Fixture()
+        self.addCleanup(fx.teardown)
+        rc = ex.main(['--data', str(fx.data), '--out', str(fx.out)])
+        self.assertEqual(rc, 0)
+        site = json.loads((fx.out / "site.json").read_text())
+        graph = json.loads((fx.out / "graph.json").read_text())
+
+        self.assertEqual(site['n_videos'], 6)
+        self.assertEqual(site['positions'], list(gmod.POSITIONS))
+        self.assertEqual(len(site['positions']), 27)
+        self.assertEqual(site['resolved'], 5)
+        self.assertEqual(site['unresolved'], 1)
+        self.assertEqual([v['video_id'] for v in site['videos'][:2]],
+                         ['aaaaaaaaaaaa', 'bbbbbbbbbbbb'])
+
+        # graph.json must be exactly what pipeline/graph.py builds
+        self.assertEqual(graph, gmod.build_graph(LABELS, RANKED_VIDEOS, META))
+
+        # dead videos never contribute to the graph
+        self.assertEqual(graph['n_videos'], 3)
+        node_ids = {n['id'] for n in graph['nodes']}
+        self.assertIn('closed-guard', node_ids)
+        self.assertIn('side-control', node_ids)
+        self.assertIn('armbar', node_ids)           # 2 videos -> node
+        self.assertNotIn('mount-escape', node_ids)  # 1 video -> below cutoff
+        edge_pairs = {(e['source'], e['target']) for e in graph['edges']}
+        self.assertEqual(edge_pairs, {('closed-guard', 'armbar'),
+                                      ('side-control', 'armbar')})
+        self.assertTrue(all(e['weight'] == 1 for e in graph['edges']))
+
+    def test_main_reads_flowroll_data_env(self):
+        fx = Fixture()
+        self.addCleanup(fx.teardown)
+        old = os.environ.get('FLOWROLL_DATA')
+        os.environ['FLOWROLL_DATA'] = str(fx.data)
+        try:
+            rc = ex.main(['--out', str(fx.out)])
+        finally:
+            if old is None:
+                os.environ.pop('FLOWROLL_DATA', None)
+            else:
+                os.environ['FLOWROLL_DATA'] = old
+        self.assertEqual(rc, 0)
+        self.assertTrue((fx.out / "site.json").exists())
+        self.assertTrue((fx.out / "graph.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

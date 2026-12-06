@@ -38,15 +38,26 @@ Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
 - [x] Filters v1: kind sections + position dropdown (gi/level later)
 - [x] Ranking v0.3: community score + non-technique kinds in their own
       sections; dead-link filter (oEmbed, 38 dead of 991)
+- [x] Frontend v0.3 (2026-12-06): framework rewrite to Vite + React +
+      TypeScript with Mantine v7, Tailwind v4, tsparticles — replaces the
+      single-file `site/build.py` (deleted); build-time data export
+      (`pipeline/export_site_data.py`) writes `dist/data/{site,graph}.json`,
+      fetched at runtime; design language matched to cachemeifyoucan.dev
+      (dark token set, bokeh background, Chakra Petch / JetBrains Mono /
+      Press Start 2P)
 - [ ] Ranking v2: engagement-quality chip (needs #5 API key)
 - [ ] `docs/ranking.md` published
 
 ## M2 — Graph layer (transitions & counters)
 
-- position→position and technique→counter edges (labeler pass 2 +
+- [x] Graph visualization v1 (2026-12-06, with frontend v0.3): Cytoscape.js
+  position ⇄ technique co-occurrence graph (react-cytoscapejs + cytoscape,
+  cose force layout — no custom canvas/physics), node size/font ∝ video
+  count, edge width ∝ shared videos, search dims non-matches, click node →
+  top-10 videos panel (side card desktop / bottom sheet mobile)
+- [ ] position→position and technique→counter edges (labeler pass 2 +
   match-breakdown content)
-- graph visualization (Cytoscape.js force layout), mobile-friendly
-- video detail page: all mentions, graph neighbors, comment-sentiment chip
+- [ ] video detail page: all mentions, graph neighbors, comment-sentiment chip
 
 ## M3 — YouTube comment sentiment
 
