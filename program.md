@@ -25,6 +25,13 @@ Interim URL: `flowroll.cachemeifyoucan.dev`. Name is a placeholder — a
 4. **Small daily increments over big rewrites.** Every change is a PR with
    tests. One focused PR a day beats several half-done ones.
 5. **Boring tech.** Few moving parts, cheap to run, easy to audit.
+6. **Design language: cachemeifyoucan.dev.** Frontend matches Arpan's
+   personal site: dark `#0a0e14` base, bokeh particle background,
+   JetBrains Mono body / Chakra Petch headings / Press Start 2P accents,
+   violet–sky–mint gradient accents, clean top nav. Ready-made frameworks
+   only (Vite + React + TS, Tailwind v4, Mantine, Cytoscape.js, tsparticles)
+   — no hand-rolled CSS layouts or canvas physics; custom code is data
+   export and app wiring only.
 
 ## What the site is (M0)
 
