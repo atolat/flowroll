@@ -1,0 +1,18 @@
+# data
+data/
+*.jsonl
+*.state.json
+*.log
+
+# env / secrets
+.env
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# build
+dist/
+node_modules/
