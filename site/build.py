@@ -102,6 +102,15 @@ a.t:hover{color:var(--acc)}
 .chip b{color:var(--grn);font-weight:600}
 .tips{color:var(--mut);font-size:12.5px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .foot{color:var(--mut);font-size:12.5px;margin-top:28px;border-top:1px solid #232836;padding-top:14px}
+@media (max-width:560px){
+ .row{flex-wrap:wrap}
+ .rank{min-width:0;font-size:14px;padding:0;order:-1}
+ .thumb{width:100%;aspect-ratio:16/9}
+ .row{gap:10px}
+ h1{font-size:22px}
+ .wrap{padding:16px 12px 60px}
+ .chip{font-size:11px;padding:2px 8px}
+}
 </style>
 </head>
 <body>

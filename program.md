@@ -14,8 +14,10 @@ Interim URL: `flowroll.cachemeifyoucan.dev`. Name is a placeholder — a
 1. **Open source, non-commercial.** Public repo, MIT (provisional — confirm
    before repo creation). No ads, no affiliate links. The data sources (Reddit
    archive, YouTube) are only defensible for non-commercial use.
-2. **Community-governed ranking.** Scoring is transparent and documented in
-   `docs/ranking.md`. No hidden editors.
+2. **Community-governed, multi-signal ranking.** Community endorsement
+   (distinct recommenders across months) plus YouTube engagement quality
+   (likes/views, age) — each shown separately, no magic composite. Scoring
+   is transparent and documented in `docs/ranking.md`. No hidden editors.
 3. **Privacy of sources.** We publish only YouTube video IDs/titles (via the
    YouTube API), mention counts, and our own labels. We never publish Reddit
    comment text, usernames, or profile data. Raw Reddit data stays on the
