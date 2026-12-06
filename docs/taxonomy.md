@@ -93,19 +93,29 @@ comments per video, local-model positive/negative, shown as a chip.
 Deliberately deferred to after the Data API key is in hand and volume
 costs are known (100 videos = 100 calls; full corpus = quota planning).
 
-## 4. The graph (long-term)
+## 4. The graph (2026-12-06: Obsidian-style, two stages)
 
-Once labeling is stable, edges get added from the same labeler (extended
-prompt) + a second pass over match-breakdown content:
+Arpan's direction: technique mapping should live in a **tree or Obsidian-style
+graph**, not just list + filters. Design:
+
+**v1 — co-occurrence graph (buildable now, from existing labels):**
+- Nodes: positions (27, one visual class) + canonical techniques (min 2
+  videos), node size ∝ video count.
+- Edges: position↔technique co-occurrence from labels.jsonl, width ∝ number
+  of videos labeled with both. Plain JSON computed at build time; no graph DB.
+- View: force-directed layout (Obsidian aesthetic), pan/zoom/pinch, node
+  search (dim non-matches), click node → side/bottom panel with its top
+  videos. List ↔ graph toggle; list stays default.
+
+**v2 — relation graph (pass-2 labeling + match-breakdown content):**
 - `position —(leads_to)→ position` (transitions)
 - `technique —(counters)→ technique`
 - `technique —(from)→ position`, `technique —(to)→ position`
+- Edge types get distinct colors; the co-occurrence edges fade to a base layer.
 
-Storage: plain JSON edges (node ids from the taxonomy), no graph DB —
-this scale (10⁴ videos, 10³ techniques) is a dictionary. Visualization:
-tree view first (already planned), graph view (cose/force layout, e.g.
-Cytoscape.js) as an M5 milestone. Precedent: digitsu.com,
-seandmack/bjj-flow-diagram.
+Storage stays plain JSON at this scale (10⁴ videos, 10³ techniques).
+Precedent: digitsu.com, seandmack/bjj-flow-diagram, Obsidian graph view.
+Milestone: M2 (moved up — v1 ships with M1's label data).
 
 ## 5. Data plan
 
