@@ -58,14 +58,31 @@ class TaxonomyTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 labeler.parse(payload)
 
-    def test_names_have_no_self_maps_normalized_conflicts_or_chains(self):
+    def test_action_suffixes_strip_to_known_base_move(self):
+        names = {'armbar': 'armbar', 'ankle-lock': 'ankle-lock-unspecified',
+                 'heel-hook': 'heel-hook'}
+        techs, unknown = labeler.canonicalize(
+            ['armbar-escape', 'Ankle Lock Defense', 'heel-hook-grip-break',
+             'mystery-escape'], names)
+        self.assertEqual(techs, ['armbar', 'ankle-lock-unspecified', 'heel-hook'])
+        self.assertTrue(unknown)  # mystery-escape has no known base
+
+    def test_suffix_strip_never_publishes_unreviewed_base(self):
+        names = {'kimura': 'kimura'}
+        techs, unknown = labeler.canonicalize(['kimura-counter', 'brand-new-move'], names)
+        self.assertEqual(techs, ['kimura'])
+        self.assertTrue(unknown)
+
+    def test_names_allow_self_map_canonicals_but_no_chains(self):
         names = labeler.load_names(ROOT / 'site/taxonomy/names.json')
         self.assertGreaterEqual(len(names), 50)
         for alias, canonical in names.items():
-            self.assertNotEqual(alias, canonical)
-            self.assertNotIn(canonical, names)
             self.assertEqual(alias, labeler.name_key(alias))
             self.assertEqual(canonical, labeler.name_key(canonical))
+            # A self-map declares a canonical with no aliases yet; a mapping to
+            # a key is only a chain when that key maps somewhere else.
+            if alias != canonical and names.get(canonical) not in (None, canonical):
+                self.fail(f'chain detected at {alias}')
         self.assertEqual(labeler.canonicalize(GOOD['techniques'], names), (['armbar'], False))
         self.assertEqual(labeler.canonicalize(['rnc', ' APOST TITLE '], names), (['rnc'], True))
 

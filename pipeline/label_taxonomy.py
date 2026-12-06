@@ -146,10 +146,18 @@ def load_names(path):
     if not isinstance(names, dict):
         raise ValueError('technique map must be an object')
     for alias, canonical in names.items():
-        if not (NAME.fullmatch(alias) and isinstance(canonical, str)
-                and NAME.fullmatch(canonical) and canonical not in names):
+        # A self-map declares a canonical name with no aliases yet. A mapping
+        # to a key is only a chain when that key maps somewhere else.
+        target = names.get(canonical)
+        valid = (NAME.fullmatch(alias) and isinstance(canonical, str)
+                 and NAME.fullmatch(canonical)
+                 and (alias == canonical or target in (None, canonical)))
+        if not valid:
             raise ValueError(f'invalid or chained technique mapping: {alias}')
     return names
+
+
+ACTION_SUFFIXES = ("grip-break", "defense", "escape", "counter")
 
 
 def canonicalize(techniques, names):
@@ -161,6 +169,17 @@ def canonicalize(techniques, names):
     for technique in techniques:
         key = name_key(technique)
         canonical = names.get(key, key)
+        if canonical not in canonicals:
+            # 'armbar-escape' / 'ankle-lock-defense' are action + technique, not
+            # a new name: strip the trailing action suffix and re-look-up the
+            # base move.
+            for suffix in ACTION_SUFFIXES:
+                if key.endswith("-" + suffix) and len(key) > len(suffix) + 1:
+                    base = key[: -(len(suffix) + 1)]
+                    base_canonical = names.get(base, base)
+                    if base_canonical in canonicals:
+                        canonical = base_canonical
+                    break
         if canonical in canonicals:
             result[canonical] = None
         else:

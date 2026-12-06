@@ -30,14 +30,15 @@ a glance.
 Goal: videos organized the way BJJ is actually organized —
 Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
 
-- [ ] Multi-label taxonomy labeler (local Qwen, strict JSON, controlled
-      vocab, needs_manual queue; top-50 human-reviewed)
-- [ ] Canonical technique-name mapping (`site/taxonomy/names.json`)
+- [x] Multi-label taxonomy labeler (local Qwen, strict JSON, controlled
+      vocab, needs_manual queue; 991/991 labeled 2026-12-06, 12 offline tests)
+- [x] Canonical technique-name mapping (`site/taxonomy/names.json`, 217
+      entries; ~307 unpublished names in the review sidecar)
 - [ ] Tree navigation: primary view (desktop sidebar, mobile drawer)
-- [ ] Filters: kind, position, gi/no-gi, level, sentiment
-- [ ] Ranking v2: community score + engagement-quality chip +
-      "hide low like/view" toggle; non-technique kinds separated, not
-      buried
+- [x] Filters v1: kind sections + position dropdown (gi/level later)
+- [x] Ranking v0.3: community score + non-technique kinds in their own
+      sections; dead-link filter (oEmbed, 38 dead of 991)
+- [ ] Ranking v2: engagement-quality chip (needs #5 API key)
 - [ ] `docs/ranking.md` published
 
 ## M2 — Graph layer (transitions & counters)
