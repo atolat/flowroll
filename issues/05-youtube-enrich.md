@@ -37,6 +37,6 @@ separate from oEmbed metadata so the build stays offline):
   export) — 54/54 suite green.
 
 Step 2 (comment sentiment via `commentThreads.list`, no OAuth needed) is
-deferred to M3 until YouTube Developer Policies on derived metrics and
+deferred to M4 until YouTube Developer Policies on derived metrics and
 the 30-day refresh rule are read and confirmed. Reddit-side sentiment
 (we already store the mentioning posts locally) is allowed now.

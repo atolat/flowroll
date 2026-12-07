@@ -11,4 +11,4 @@ labels: [infra, M0, needs-review]
 
 ## Security (needs-review)
 Least privilege: S3 + CloudFront + Route53 + ACM on the deploy role, nothing else.
-No secrets in the stack. Cost target: <$10/mo total for M0-M4.
+No secrets in the stack. Cost target: <$10/mo total for M0-M5.

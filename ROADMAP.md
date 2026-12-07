@@ -18,7 +18,7 @@ a glance.
 - [x] #5 YouTube Data API enrichment, step 1 (2026-12-07): views, likes,
       upload date, duration via Data API v3 (20 batch calls), shown as
       separate visible signals per row + "most views" sort; dead-link
-      filter already in place. Comment sentiment = M3 (policy review first).
+      filter already in place. Comment sentiment = M4 (policy review first).
 - [ ] #4 → superseded by M1's taxonomy labeler (sentiment axis kept)
 - [ ] #7 AWS: S3 + CloudFront + ACM + DNS, CloudFormation, `bjj-*` (needs-review)
 - [ ] #8 Repo bootstrap on GitHub (needs Arpan's repo + token)
@@ -69,7 +69,30 @@ Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
   match-breakdown content)
 - [ ] video detail page: all mentions, graph neighbors, comment-sentiment chip
 
-## M3 — YouTube comment sentiment
+## M3 — Video notes + resource wiki (Arpan request, 2026-12-07)
+
+Goal: FlowRoll doubles as a study base — structured notes on the videos
+it ranks, plus a wiki for other good resources (articles, threads, books),
+organized and searchable the same way.
+
+- [ ] Transcripts: pull YouTube captions (Data API captionTracks →
+      timedtext XML) for top-ranked learnable videos; store raw
+- [ ] Note generation: local-model structured notes from transcripts
+      (key points, technique cues, timestamps) — every claim must trace
+      to transcript text before display (same verify discipline as
+      labeling)
+- [ ] Present video notes: notes section in the video detail page;
+      notes inherit the video's taxonomy (position/technique) so they
+      surface next to the videos they explain
+- [ ] Resource wiki: notes on non-video resources — new content type
+      alongside videos; requires source URL + one-line why-it's-good;
+      same taxonomy tagging so a position page shows its best videos
+      AND its best external resources
+- [ ] Presentation: wiki section on the site (search + position/
+      technique browse); decision: per-video notes inline vs. separate
+      study view
+
+## M4 — YouTube comment sentiment
 
 - PREREQ (Arpan, 2026-12-06): read YouTube Developer Policies on derived
   metrics + the 30-day refresh rule before building; Reddit-side sentiment
@@ -77,18 +100,18 @@ Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
 - commentThreads on top-N videos, local-model sentiment, shown as chip
 - quota plan before bulk runs
 
-## M4 — Sign-in + voting
+## M5 — Sign-in + voting
 
 - Accounts (Cognito), rate limits, anti-brigading
 - Public votes on top of the multi-signal ranking (transparent blend)
 - Privacy policy + terms (needs-review before design)
 
-## M5 — Comments + moderation
+## M6 — Comments + moderation
 
 - Threaded comments, local-model pre-moderation, report button
 
-## M6 — Arpan's personal loop in #bjj
+## M7 — Arpan's personal loop in #bjj
 
 - Game map, weekly experiment, debriefs — FlowRoll as his study tool
 
-Accounts (M4+) only after Arpan OKs the design.
+Accounts (M5+) only after Arpan OKs the design.
