@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   AppShell,
@@ -18,6 +18,8 @@ import ListView from './components/ListView';
 import GraphView from './components/GraphView';
 import PositionGrid from './components/PositionGrid';
 import TreeNav from './components/TreeNav';
+import VideoDetail from './components/VideoDetail';
+import type { GraphNode } from './types';
 
 type View = 'list' | 'graph';
 
@@ -74,6 +76,7 @@ export default function App() {
   const [view, setView] = useState<View>('list');
   const [query, setQuery] = useState('');
   const [sel, setSel] = useState<Sel>({});
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [site, setSite] = useState<SiteData | null>(null);
   const [graph, setGraph] = useState<GraphData | null>(null);
@@ -91,9 +94,22 @@ export default function App() {
 
   const tree = site?.tree ?? [];
   const mat = tree.find((t) => t.id === 'mat');
+  const videoById = useMemo(
+    () => new Map((site?.videos ?? []).map((v) => [v.video_id, v])),
+    [site],
+  );
+  const detailVideo = detailId ? videoById.get(detailId) : undefined;
 
   const pickPosition = (posId: string) =>
     setSel((s) => (s.pos === posId ? {} : { section: 'mat', pos: posId }));
+
+  // graph neighbor / node pick -> back to the list filtered by that node
+  const pickGraphNode = (node: GraphNode) => {
+    setSel(node.type === 'position'
+      ? { section: 'mat', pos: node.id }
+      : { section: 'mat', tech: node.id });
+    setDetailId(null);
+  };
 
   return (
     <MantineProvider theme={theme} defaultColorScheme="dark">
@@ -187,11 +203,26 @@ export default function App() {
                 </span>
               </Center>
             ) : view === 'list' ? (
-              <>
-                <Hero site={site} />
-                {mat && <PositionGrid mat={mat} sel={sel} onPick={pickPosition} />}
-                <ListView site={site} query={query} sel={sel} onClear={() => setSel({})} />
-              </>
+              detailVideo ? (
+                <VideoDetail
+                  video={detailVideo}
+                  graph={graph}
+                  onBack={() => setDetailId(null)}
+                  onPickNode={pickGraphNode}
+                />
+              ) : (
+                <>
+                  <Hero site={site} />
+                  {mat && <PositionGrid mat={mat} sel={sel} onPick={pickPosition} />}
+                  <ListView
+                    site={site}
+                    query={query}
+                    sel={sel}
+                    onClear={() => setSel({})}
+                    onOpen={setDetailId}
+                  />
+                </>
+              )
             ) : (
               <GraphView graph={graph} videos={site.videos} query={query} />
             )}

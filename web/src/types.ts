@@ -8,6 +8,8 @@ export interface Video {
   positions: string[];
   techniques: string[];
   needs_manual: boolean;
+  /** Reddit-side stance from the labeler (positive|neutral|negative|null). */
+  sentiment: string | null;
   score: number;
   n_recommender_posts: number;
   n_months: number;

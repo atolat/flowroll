@@ -19,7 +19,17 @@ function ytSignals(v: Video): string | null {
   return parts.length ? parts.join(' · ') : null;
 }
 
-export default function VideoRow({ video, rank }: { video: Video; rank?: number }) {
+export default function VideoRow({
+  video,
+  rank,
+  onOpen,
+}: {
+  video: Video;
+  rank?: number;
+  /** Open the site's detail view for this video (card is the click target;
+   *  the title link still goes to YouTube). */
+  onOpen?: () => void;
+}) {
   const url = watchUrl(video.video_id);
   const yt = ytSignals(video);
   const baseChip = 'border-line bg-bg text-ink-muted';
@@ -28,7 +38,10 @@ export default function VideoRow({ video, rank }: { video: Video; rank?: number 
       withBorder
       radius="md"
       padding="md"
-      className="border-line bg-card transition-colors hover:border-line-bright hover:bg-card-hover"
+      className={`border-line bg-card transition-colors hover:border-line-bright hover:bg-card-hover ${
+        onOpen ? 'cursor-pointer' : ''
+      }`}
+      onClick={onOpen}
     >
       <Group wrap="wrap" gap="md" align="start">
         {rank !== undefined && (
@@ -36,19 +49,15 @@ export default function VideoRow({ video, rank }: { video: Video; rank?: number 
             {rank}
           </div>
         )}
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block aspect-video w-full shrink-0 overflow-hidden rounded-md bg-black md:w-[168px]"
-        >
+        <div className="aspect-video w-full shrink-0 overflow-hidden rounded-md bg-black md:w-[168px]">
           <img src={video.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
-        </a>
+        </div>
         <div className="min-w-[200px] flex-1 basis-full md:basis-auto">
           <a
             href={url}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
             className="block font-semibold leading-snug text-ink hover:text-violet"
           >
             {video.title}

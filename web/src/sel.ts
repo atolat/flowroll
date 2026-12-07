@@ -13,7 +13,9 @@ export interface Sel {
 
 export const selToValue = (sel: Sel): string | undefined =>
   sel.tech
-    ? `t:${sel.pos}:${sel.tech}`
+    ? sel.pos
+      ? `t:${sel.pos}:${sel.tech}`
+      : undefined // technique without position has no tree node; skip
     : sel.pos
       ? `p:${sel.pos}`
       : sel.section
@@ -24,7 +26,9 @@ export const valueToSel = (value: string): Sel => {
   const [k, a, b] = value.split(':');
   if (k === 's') return { section: a };
   if (k === 'p') return { section: 'mat', pos: a };
-  return { section: 'mat', pos: a, tech: b };
+  // never fabricate a position from a malformed/legacy value
+  if (a && b) return { section: 'mat', pos: a, tech: b };
+  return b ? { section: 'mat', tech: b } : {};
 };
 
 export const selEmpty = (s: Sel) => !s.section && !s.pos && !s.tech;

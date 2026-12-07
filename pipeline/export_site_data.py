@@ -149,6 +149,9 @@ def merge_videos(ranked, meta, labels, yt=None):
             "positions": label.get("positions") or [],
             "techniques": label.get("techniques") or [],
             "needs_manual": bool(label.get("needs_manual")),
+            # sentiment is the Reddit-side stance from the labeler (allowed;
+            # YouTube comment sentiment is a separate, policy-gated axis)
+            "sentiment": label.get("sentiment") or None,
             "views": y.get("views") if y else None,
             "likes": y.get("likes") if y else None,
             "published": (y or {}).get("published") or None,

@@ -47,11 +47,14 @@ META = {
 }
 LABELS = {
     'aaaaaaaaaaaa': {'kind': 'technique', 'positions': ['closed-guard'],
-                     'techniques': ['armbar'], 'needs_manual': False},
+                     'techniques': ['armbar'], 'needs_manual': False,
+                     'sentiment': 'positive'},
     'bbbbbbbbbbbb': {'kind': 'drill', 'positions': ['mount'],
-                     'techniques': ['mount-escape'], 'needs_manual': True},
+                     'techniques': ['mount-escape'], 'needs_manual': True,
+                     'sentiment': 'negative'},
     'cccccccccccc': {'kind': 'technique', 'positions': ['side-control'],
-                     'techniques': ['armbar'], 'needs_manual': False},
+                     'techniques': ['armbar'], 'needs_manual': False,
+                     'sentiment': 'neutral'},
     'dddddddddddd': {'kind': 'match', 'positions': [], 'techniques': [],
                      'needs_manual': False},
     'eeeeeeeeeeee': {'kind': 'news', 'positions': [], 'techniques': [],
@@ -144,6 +147,16 @@ class MergeVideosTests(unittest.TestCase):
 
     def test_resolved_counts(self):
         self.assertEqual((self.ok, self.dead), (5, 1))
+
+    def test_sentiment_merged_and_default_none(self):
+        by_id = {v['video_id']: v for v in self.videos}
+        self.assertEqual(by_id['aaaaaaaaaaaa']['sentiment'], 'positive')
+        self.assertEqual(by_id['bbbbbbbbbbbb']['sentiment'], 'negative')
+        self.assertEqual(by_id['cccccccccccc']['sentiment'], 'neutral')
+        # dddd/eeee labels carry no sentiment key -> None, never a guess
+        self.assertIsNone(by_id['dddddddddddd']['sentiment'])
+        # no label row at all -> None
+        self.assertIsNone(by_id['ffffffffffff']['sentiment'])
 
 
 class HmsTests(unittest.TestCase):

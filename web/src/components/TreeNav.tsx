@@ -60,12 +60,25 @@ export default function TreeNav({
   });
 
   // external selection (grid card / clear) -> tree
-  const target = selToValue(sel) ?? null;
+  const known = useMemo(() => {
+    const s = new Set<string>();
+    const walk = (nodes: NavNode[]) =>
+      nodes.forEach((n) => {
+        s.add(n.value);
+        if (n.children) walk(n.children);
+      });
+    walk(data);
+    return s;
+  }, [data]);
+  const target = selToValue(sel);
+  // a selection with no tree node (e.g. technique without position) must
+  // not be pushed into the tree, or Mantine echoes it back via valueToSel
+  const safeTarget = target && known.has(target) ? target : null;
   useEffect(() => {
     const cur = controller.selectedState[0] ?? null;
-    if (cur !== target) controller.setSelectedState(target ? [target] : []);
+    if (cur !== safeTarget) controller.setSelectedState(safeTarget ? [safeTarget] : []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target]);
+  }, [safeTarget]);
 
   // tree click -> app
   useEffect(() => {

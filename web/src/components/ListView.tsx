@@ -26,11 +26,13 @@ export default function ListView({
   query,
   sel,
   onClear,
+  onOpen,
 }: {
   site: SiteData;
   query: string;
   sel: Sel;
   onClear: () => void;
+  onOpen: (videoId: string) => void;
 }) {
   const [sort, setSort] = useState<SortKey>('score');
   const sections = site.sections ?? SECTIONS_FALLBACK;
@@ -115,6 +117,7 @@ export default function ListView({
                   key={v.video_id}
                   video={v}
                   rank={s.id === 'mat' && !sel.pos && !sel.tech ? i + 1 : undefined}
+                  onOpen={() => onOpen(v.video_id)}
                 />
               ))}
             </div>
