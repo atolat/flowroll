@@ -10,11 +10,9 @@ stays on the Spark and never ships to the web (privacy rule).
   rows append to `data/posts_bjj_1y.jsonl`. Polite: ~0.5 req/s, 60-day
   scan window per page, backs off on 422/429 (honors X-RateLimit-Reset).
   Run: `python3 pipeline/fetch_posts_1y.py` (idempotent; safe to re-run).
-- `sync_codex_auth.py` — keeps the Codex CLI auth (`~/.codex/auth.json`)
-  and the Hermes openai-codex credential pool in sync with Arpan's
-  ChatGPT subscription. Run when the CLI reports 401/expired or when the
-  Hermes token is refreshed. Note: OpenAI rotates the refresh token on
-  every refresh, so the script always writes BOTH stores atomically.
+- `rank.py` — `mentions.jsonl -> ranked.json`. Score = distinct
+  recommenders (posts) weighted by distinct months:
+  `posts × (1 + 0.5 × (months − 1))`. Deterministic.
 
 ## Data flow
 

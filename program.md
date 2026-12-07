@@ -11,9 +11,9 @@ Interim URL: `flowroll.cachemeifyoucan.dev`. Name is a placeholder — a
 
 ## Mission and principles (non-negotiable)
 
-1. **Open source, non-commercial.** Public repo, MIT (provisional — confirm
-   before repo creation). No ads, no affiliate links. The data sources (Reddit
-   archive, YouTube) are only defensible for non-commercial use.
+1. **Open source, non-commercial.** Public repo (atolat/flowroll), MIT
+   (confirmed 2026-12-06). No ads, no affiliate links. The data sources
+   (Reddit archive, YouTube) are only defensible for non-commercial use.
 2. **Community-governed, multi-signal ranking.** Community endorsement
    (distinct recommenders across months) plus YouTube engagement quality
    (likes/views, age) — each shown separately, no magic composite. Scoring
