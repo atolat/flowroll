@@ -158,6 +158,56 @@ class HmsTests(unittest.TestCase):
         self.assertIsNone(ex.hms("PT17M25S"))
 
 
+class TreeTests(unittest.TestCase):
+    def setUp(self):
+        self.videos, _, _ = ex.merge_videos(RANKED_VIDEOS, META, LABELS)
+        self.tree = ex.build_tree(self.videos)
+        self.by_id = {t["id"]: t for t in self.tree}
+
+    def test_sections_and_counts(self):
+        self.assertEqual([t["id"] for t in self.tree],
+                         ["mat", "match", "news", "community"])
+        # 3 live main-kind rows; dddd/eeee are dead; ffff is unlabeled
+        self.assertEqual(self.by_id["mat"]["count"], 3)
+        self.assertEqual(self.by_id["match"]["count"], 0)
+        self.assertEqual(self.by_id["news"]["count"], 0)
+        self.assertEqual(self.by_id["community"]["count"], 0)
+
+    def test_only_mat_has_positions(self):
+        self.assertFalse(self.by_id["match"]["positions"])
+        self.assertEqual(self.by_id["match"]["positions"], [])
+        self.assertEqual(self.by_id["news"]["positions"], [])
+        self.assertEqual(self.by_id["community"]["positions"], [])
+
+    def test_positions_in_vocabulary_order(self):
+        ids = [p["id"] for p in self.by_id["mat"]["positions"]]
+        order = list(gmod.POSITIONS)
+        self.assertEqual(ids, [p for p in order if p in ids])
+        self.assertEqual(ids, ["closed-guard", "mount", "side-control"])
+
+    def test_position_counts_and_top_techniques(self):
+        closed = self.by_id["mat"]["positions"][0]
+        self.assertEqual(closed["id"], "closed-guard")
+        self.assertEqual(closed["label"], "closed guard")
+        self.assertEqual(closed["count"], 1)
+        self.assertEqual(closed["techniques"],
+                         [{"id": "armbar", "label": "armbar", "count": 1}])
+
+    def test_max_techniques_cap(self):
+        vids = [{"dead": False, "kind": "technique",
+                 "positions": ["closed-guard"],
+                 "techniques": [f"tech-{i}"]} for i in range(20)]
+        tree = ex.build_tree(vids, max_techniques=12)
+        self.assertEqual(len(tree[0]["positions"][0]["techniques"]), 12)
+
+    def test_dead_rows_excluded_from_counts(self):
+        vids = [{"dead": True, "kind": "technique",
+                 "positions": ["closed-guard"], "techniques": ["armbar"]}]
+        tree = ex.build_tree(vids)
+        self.assertEqual(tree[0]["count"], 0)
+        self.assertEqual(tree[0]["positions"], [])
+
+
 class YtMergeTests(unittest.TestCase):
     def test_yt_fields_merged_and_null_when_absent(self):
         yt = YT_STATS["by_id"]
@@ -197,6 +247,14 @@ class MainTests(unittest.TestCase):
         self.assertEqual(site['unresolved'], 1)
         self.assertEqual([v['video_id'] for v in site['videos'][:2]],
                          ['aaaaaaaaaaaa', 'bbbbbbbbbbbb'])
+
+        # kind sections + navigation tree in the payload
+        self.assertEqual(site['sections'], ex.SECTIONS)
+        tree = {t['id']: t for t in site['tree']}
+        self.assertEqual(tree['mat']['count'], 3)
+        self.assertEqual([p['id'] for p in tree['mat']['positions']],
+                         ['closed-guard', 'mount', 'side-control'])
+        self.assertEqual(tree['match']['positions'], [])
 
         # graph.json must be exactly what pipeline/graph.py builds
         self.assertEqual(graph, gmod.build_graph(LABELS, RANKED_VIDEOS, META))

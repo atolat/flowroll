@@ -23,11 +23,23 @@ import argparse
 import json
 import os
 import sys
+from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from pipeline import graph as graph_mod
+
+# The four kind sections of the site, in display order. The web frontend
+# renders sections from this list (exported in site.json), not a local copy.
+SECTIONS = [
+    {"id": "mat", "title": "Techniques & positions",
+     "kinds": ["technique", "position", "drill"]},
+    {"id": "match", "title": "Matches & highlights", "kinds": ["match"]},
+    {"id": "news", "title": "News & interviews", "kinds": ["news"]},
+    {"id": "community", "title": "Community, gear & other",
+     "kinds": ["community", "gear", "other"]},
+]
 
 
 def load_labels(path):
@@ -61,6 +73,47 @@ def hms(seconds):
     h, rem = divmod(s, 3600)
     m, s2 = divmod(rem, 60)
     return (f"{h}:{m:02d}:{s2:02d}" if h else f"{m}:{s2:02d}")
+
+
+def build_tree(videos, max_techniques=12):
+    """Kind -> position -> technique navigation tree (counts, no dead rows).
+
+    ``videos`` are the merged site rows (kind/positions/techniques/dead).
+    The mat section lists the 27-position controlled vocabulary in
+    vocabulary order (only positions with >=1 video), each with its top
+    techniques by video count. Other sections carry only their count.
+    """
+    tree = []
+    for sec in SECTIONS:
+        rows = [v for v in videos
+                if not v["dead"] and v["kind"] in sec["kinds"]]
+        node = {"id": sec["id"], "label": sec["title"], "count": len(rows),
+                "positions": []}
+        if sec["id"] == "mat":
+            per_pos = {}
+            for v in rows:
+                for p in v["positions"]:
+                    per_pos.setdefault(p, []).append(v)
+            for p in graph_mod.POSITIONS:
+                if p not in per_pos:
+                    continue
+                pv = per_pos[p]
+                techs = Counter()
+                for v in pv:
+                    for t in v["techniques"]:
+                        techs[t] += 1
+                node["positions"].append({
+                    "id": p,
+                    "label": p.replace("-", " "),
+                    "count": len(pv),
+                    "techniques": [
+                        {"id": t, "label": t.replace("-", " "), "count": c}
+                        for t, c in sorted(techs.items(),
+                                           key=lambda kv: (-kv[1], kv[0]))[:max_techniques]
+                    ],
+                })
+        tree.append(node)
+    return tree
 
 
 def merge_videos(ranked, meta, labels, yt=None):
@@ -124,6 +177,9 @@ def build_site_payload(ranked_doc, meta, labels, yt=None):
         "unresolved": dead,
         # full 27-position controlled vocabulary, for the position filter
         "positions": list(graph_mod.POSITIONS),
+        # kind sections + kind->position->technique navigation tree
+        "sections": SECTIONS,
+        "tree": build_tree(videos),
         "yt_fetched_utc": (yt or {}).get("fetched_utc"),
         "videos": videos,
     }

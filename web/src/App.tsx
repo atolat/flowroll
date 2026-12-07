@@ -3,17 +3,21 @@ import {
   Alert,
   AppShell,
   Center,
-  createTheme,
-  Loader,
+  Drawer,
   MantineProvider,
   SegmentedControl,
   TextInput,
+  createTheme,
 } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { loadGraphData, loadSiteData } from './data';
 import type { GraphData, SiteData } from './types';
+import { type Sel } from './sel';
 import BokehBackground from './components/BokehBackground';
 import ListView from './components/ListView';
 import GraphView from './components/GraphView';
+import PositionGrid from './components/PositionGrid';
+import TreeNav from './components/TreeNav';
 
 type View = 'list' | 'graph';
 
@@ -47,12 +51,34 @@ function Footer({ site }: { site: SiteData }) {
   );
 }
 
+function Hero({ site }: { site: SiteData }) {
+  return (
+    <div className="mt-6">
+      <h1
+        className="m-0 font-heading text-[26px] font-bold leading-tight md:text-3xl"
+        style={gradientText}
+      >
+        What the BJJ community keeps recommending
+      </h1>
+      <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-ink-muted">
+        {site.n_videos} videos nominated in r/bjj threads, {site.resolved} of
+        them labeled and community-ranked. Organized by position, technique
+        and kind — pick a position below or open the browse menu to go
+        straight to what you want to watch.
+      </p>
+    </div>
+  );
+}
+
 export default function App() {
   const [view, setView] = useState<View>('list');
   const [query, setQuery] = useState('');
+  const [sel, setSel] = useState<Sel>({});
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [site, setSite] = useState<SiteData | null>(null);
   const [graph, setGraph] = useState<GraphData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
 
   useEffect(() => {
     Promise.all([loadSiteData(), loadGraphData()])
@@ -63,22 +89,38 @@ export default function App() {
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 
+  const tree = site?.tree ?? [];
+  const mat = tree.find((t) => t.id === 'mat');
+
+  const pickPosition = (posId: string) =>
+    setSel((s) => (s.pos === posId ? {} : { section: 'mat', pos: posId }));
+
   return (
     <MantineProvider theme={theme} defaultColorScheme="dark">
       <BokehBackground />
       <AppShell style={{ position: 'relative', zIndex: 1 }} padding="md">
         <AppShell.Header>
           <div
-            style={{ height: 72, borderBottom: '1px solid var(--color-line)' }}
+            style={{ height: 64, borderBottom: '1px solid var(--color-line)' }}
             className="flex items-center"
           >
-            <div className="mx-auto flex w-full max-w-[1060px] flex-col gap-2 px-4 md:flex-row md:items-center md:gap-4">
+            <div className="mx-auto flex w-full max-w-[1060px] items-center gap-3 px-4">
+              {!isDesktop && site?.tree && (
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  aria-label="Open browse menu"
+                  className="cursor-pointer rounded border border-line px-2.5 py-1.5 font-pixel text-[9px] text-ink-muted transition-colors hover:border-line-bright hover:text-ink"
+                >
+                  MENU
+                </button>
+              )}
               <a href="/" className="select-none" aria-label="FlowRoll home">
                 <span className="font-pixel text-sm md:text-base" style={gradientText}>
                   FLOWROLL
                 </span>
               </a>
-              <div className="flex flex-1 flex-wrap items-center gap-3 md:justify-end">
+              <div className="ml-auto flex items-center gap-2 md:gap-3">
                 <SegmentedControl
                   size="sm"
                   value={view}
@@ -98,12 +140,40 @@ export default function App() {
                       ? 'Search title, channel, technique…'
                       : 'Search nodes… (dims non-matches)'
                   }
-                  className="min-w-[170px] flex-1 md:max-w-[320px] md:flex-none"
+                  className="w-[46vw] min-w-[120px] md:w-[300px]"
                 />
               </div>
             </div>
           </div>
         </AppShell.Header>
+        {isDesktop && site?.tree && (
+          <AppShell.Navbar p="xs" w={264}>
+            <div className="sticky top-[76px]">
+              <span className="mb-1 block px-2 font-pixel text-[8px] text-ink-subtle">
+                BROWSE
+              </span>
+              <TreeNav tree={tree} sel={sel} onSelect={setSel} />
+            </div>
+          </AppShell.Navbar>
+        )}
+        {!isDesktop && site?.tree && (
+          <Drawer
+            position="left"
+            opened={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
+            title="Browse"
+            size="xs"
+          >
+            <TreeNav
+              tree={tree}
+              sel={sel}
+              onSelect={(s) => {
+                setSel(s);
+                setDrawerOpen(false);
+              }}
+            />
+          </Drawer>
+        )}
         <AppShell.Main>
           <div className="mx-auto w-full max-w-[1060px]">
             {error ? (
@@ -111,11 +181,17 @@ export default function App() {
                 {error} — run `npm run build` in web/ (needs FLOWROLL_DATA set).
               </Alert>
             ) : !site || !graph ? (
-              <Center py="xl">
-                <Loader color="grape" />
+              <Center py="xl" className="h-64">
+                <span className="font-pixel text-[10px] text-ink-subtle">
+                  LOADING
+                </span>
               </Center>
             ) : view === 'list' ? (
-              <ListView site={site} query={query} />
+              <>
+                <Hero site={site} />
+                {mat && <PositionGrid mat={mat} sel={sel} onPick={pickPosition} />}
+                <ListView site={site} query={query} sel={sel} onClear={() => setSel({})} />
+              </>
             ) : (
               <GraphView graph={graph} videos={site.videos} query={query} />
             )}

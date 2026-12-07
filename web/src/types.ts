@@ -21,6 +21,34 @@ export interface Video {
   duration_hms: string | null;
 }
 
+/** site.json kind section (pipeline/export_site_data.py: SECTIONS). */
+export interface Section {
+  id: string;
+  title: string;
+  kinds: string[];
+}
+
+/** site.json navigation tree nodes (kind -> position -> technique). */
+export interface TreeTech {
+  id: string;
+  label: string;
+  count: number;
+}
+
+export interface TreePos {
+  id: string;
+  label: string;
+  count: number;
+  techniques: TreeTech[];
+}
+
+export interface TreeSec {
+  id: string;
+  label: string;
+  count: number;
+  positions: TreePos[];
+}
+
 /** site.json payload. */
 export interface SiteData {
   generated_utc: string;
@@ -30,6 +58,10 @@ export interface SiteData {
   unresolved: number;
   /** 27-position controlled vocabulary, for the position filter. */
   positions: string[];
+  /** kind sections; undefined on pre-section site.json exports. */
+  sections?: Section[];
+  /** kind -> position -> technique navigation tree. */
+  tree?: TreeSec[];
   /** When the YouTube engagement signals were fetched (null = none). */
   yt_fetched_utc: string | null;
   videos: Video[];
