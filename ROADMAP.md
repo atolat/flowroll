@@ -79,12 +79,27 @@ organized and searchable the same way.
 - [ ] Design: studied (2026-12-07) — `docs/study-notes-design.md`
       (recall-first hybrid: inline notes + wiki view + study toggle;
       31 sources, refs spot-verified)
-- [ ] Transcript spike (queued 2026-12-07): install faster-whisper on
-      Spark, 2-min probe on a top learnable video — measure speed +
-      transcript quality; decides captions-first vs whisper-first
-- [ ] Transcripts: pull YouTube captions (Data API captionTracks →
-      timedtext XML) for top-ranked learnable videos; store raw;
-      faster-whisper fallback for videos without usable captions
+- [x] Transcript spike (done 2026-12-07): faster-whisper installed
+      (tools python 3.14, user site). Probe on Danaher ankle-lock
+      lesson: large-v3 int8 CPU RTF 0.94 (quality: excellent, names
+      occasionally mangled); turbo int8 CPU RTF 0.23 (quality close).
+      Caption coverage of the 521 learnable videos: only ~4% (Data
+      API `caption` field — check that field, not captionTracks
+      emptiness alone). Learnable pool = 80.3 h audio, avg 9.2 min,
+      242 videos <5 min. Verdict: CPU turbo full batch ≈ 19 h
+      overnight is the viable path; CT2 CUDA wheel on GB10
+      (aarch64/Blackwell, cp314) not worth the setup risk for ~4 h.
+      PyAV 19 pitfall: `av.open` no longer takes `metadata_errors` —
+      decode via AudioResampler + ravel() to a 1-D float32 array and
+      pass to transcribe().
+- [ ] M3 pipeline: `pipeline/transcribe.py` — yt-dlp audio → decode →
+      turbo int8 → word-timestamped transcript JSONL in data dir,
+      resume-safe, skip dead/age-restricted, large-v3 rerun queue for
+      flagged transcripts; then note generation (qwen) per the
+      design brief
+- [ ] Captions: for the ~20 learnable videos that DO have captions,
+      pull timedtext (Data API) as a higher-quality transcript;
+      everything else is whisper (see spike above)
 - [ ] Note generation: local-model structured notes from transcripts
       (key points, technique cues, timestamps) — every claim must trace
       to transcript text before display (same verify discipline as
