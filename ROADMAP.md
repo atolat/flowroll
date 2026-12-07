@@ -75,8 +75,15 @@ Goal: FlowRoll doubles as a study base — structured notes on the videos
 it ranks, plus a wiki for other good resources (articles, threads, books),
 organized and searchable the same way.
 
+- [ ] Design: studied (2026-12-07) — `docs/study-notes-design.md`
+      (recall-first hybrid: inline notes + wiki view + study toggle;
+      31 sources, refs spot-verified)
+- [ ] Transcript spike (queued 2026-12-07): install faster-whisper on
+      Spark, 2-min probe on a top learnable video — measure speed +
+      transcript quality; decides captions-first vs whisper-first
 - [ ] Transcripts: pull YouTube captions (Data API captionTracks →
-      timedtext XML) for top-ranked learnable videos; store raw
+      timedtext XML) for top-ranked learnable videos; store raw;
+      faster-whisper fallback for videos without usable captions
 - [ ] Note generation: local-model structured notes from transcripts
       (key points, technique cues, timestamps) — every claim must trace
       to transcript text before display (same verify discipline as
