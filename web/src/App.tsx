@@ -54,6 +54,8 @@ function Footer({ site }: { site: SiteData }) {
 }
 
 function Hero({ site }: { site: SiteData }) {
+  const curated = (site.n_curation_excluded ?? 0) > 0;
+  const total = site.n_total_recommended ?? site.n_videos;
   return (
     <div className="mt-6">
       <h1
@@ -63,10 +65,12 @@ function Hero({ site }: { site: SiteData }) {
         What the BJJ community keeps recommending
       </h1>
       <p className="mt-2 max-w-[640px] text-sm leading-relaxed text-ink-muted">
-        {site.n_videos} videos nominated in r/bjj threads, {site.resolved} of
-        them labeled and community-ranked. Organized by position, technique
-        and kind — pick a position below or open the browse menu to go
-        straight to what you want to watch.
+        {curated
+          ? `${total} videos nominated in r/bjj threads; ${site.n_videos} pass curation (${site.n_curation_excluded} off-topic or MMA removed). `
+          : `${site.n_videos} videos nominated in r/bjj threads. `}
+        {site.resolved} of them labeled and community-ranked. Organized by
+        position, technique and kind — pick a position below or open the
+        browse menu to go straight to what you want to watch.
       </p>
     </div>
   );

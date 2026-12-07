@@ -50,6 +50,12 @@ Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
 - [x] Ranking v2: YouTube engagement shown as separate visible signals
       (views · likes · duration · year per row) + "most views" sort
       (2026-12-07; #5 API key)
+- [ ] Curation & relevance gate (2026-12-07): `pipeline/curate.py` LLM pass
+      (`curation.jsonl`: relevant/domain/usefulness/reason/confidence);
+      export drops off_topic + mma from list AND graph (EXCLUDED_DOMAINS
+      one-line policy; judo/wrestling kept — takedown content BJJ trains);
+      progressive rollout (uncurated stays listed); 13 offline tests green;
+      full 991 pass + browser verification pending
 - [ ] `docs/ranking.md` published
 
 ## M2 — Graph layer (transitions & counters)

@@ -29,6 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from pipeline import graph as graph_mod
+from pipeline import curate as curate_mod
 
 # The four kind sections of the site, in display order. The web frontend
 # renders sections from this list (exported in site.json), not a local copy.
@@ -162,19 +163,27 @@ def merge_videos(ranked, meta, labels, yt=None):
     return videos, ok, dead
 
 
-def build_site_payload(ranked_doc, meta, labels, yt=None):
+def build_site_payload(ranked_doc, meta, labels, yt=None, curation=None):
     """Assemble the site.json payload (list view input).
 
     ranked_doc is the parsed ranked.json (``generated_utc``, ``n_videos``,
     ``videos`` rows, best first). ``yt`` is the ``by_id`` map from
-    yt_stats.json (optional); the fetch timestamp is set by the caller
-    on the returned payload.
+    yt_stats.json (optional). ``curation`` (optional) is the
+    {video_id: verdict} map from curation.jsonl; videos the curation pass
+    dropped (off_topic / mma by default) are removed before merge so the
+    site never lists them. Uncurated videos stay listed. The fetch
+    timestamp is set by the caller on the returned payload.
     """
     ranked = ranked_doc["videos"]
+    if curation is not None:
+        ranked = curate_mod.filtered_ranked(ranked, curation)
+    excluded = ranked_doc.get("n_videos", len(ranked)) - len(ranked)
     videos, ok, dead = merge_videos(ranked, meta, labels, yt or {})
     return {
         "generated_utc": ranked_doc.get("generated_utc", ""),
-        "n_videos": ranked_doc.get("n_videos", len(videos)),
+        "n_videos": len(videos),
+        "n_total_recommended": ranked_doc.get("n_videos", len(videos)),
+        "n_curation_excluded": excluded,
         "top_n": len(videos),
         "resolved": ok,
         "unresolved": dead,
@@ -215,17 +224,29 @@ def main(argv=None):
     yt_path = os.path.join(args.data, "yt_stats.json")
     yt_doc = (json.load(open(yt_path, encoding="utf-8"))
               if os.path.exists(yt_path) else None)
+    # Curation is optional and rolls out progressively: without the file the
+    # site behaves exactly as before; with it, dropped videos (off_topic /
+    # mma by default) leave both the list view and the graph.
+    curation_path = os.path.join(args.data, curate_mod.PUBLIC)
+    curation = (load_labels(curation_path) if os.path.exists(curation_path)
+                else None)
 
     site = build_site_payload(ranked_doc, meta, labels,
-                              (yt_doc or {}).get("by_id"))
+                              (yt_doc or {}).get("by_id"), curation)
     site["yt_fetched_utc"] = (yt_doc or {}).get("fetched_utc")
-    # Same scope/order as the list: ranked order (score desc), dead-aware.
-    graph = graph_mod.build_graph(labels, ranked, meta)
+    # Same scope/order as the list: ranked order (score desc), dead-aware,
+    # minus curation-dropped videos.
+    graph = graph_mod.build_graph(labels,
+                                  curate_mod.filtered_ranked(ranked, curation),
+                                  meta)
 
     write_json(os.path.join(args.out, "site.json"), site)
     write_json(os.path.join(args.out, "graph.json"), graph)
+    curation_note = (f", curation: {site['n_curation_excluded']} excluded"
+                     if curation is not None else "")
     print(f"exported {len(site['videos'])} videos "
-          f"({site['resolved']} resolved, {site['unresolved']} dead), "
+          f"({site['resolved']} resolved, {site['unresolved']} dead)"
+          f"{curation_note}, "
           f"graph: {len(graph['nodes'])} nodes / {len(graph['edges'])} edges "
           f"-> {args.out}", file=sys.stderr)
     return 0

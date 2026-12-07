@@ -58,6 +58,10 @@ export interface SiteData {
   top_n: number;
   resolved: number;
   unresolved: number;
+  /** Total nominated before the curation pass; equals n_videos pre-curation. */
+  n_total_recommended?: number;
+  /** Videos removed by the curation pass (off-topic / MMA). */
+  n_curation_excluded?: number;
   /** 27-position controlled vocabulary, for the position filter. */
   positions: string[];
   /** kind sections; undefined on pre-section site.json exports. */
