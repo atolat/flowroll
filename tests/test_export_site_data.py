@@ -57,6 +57,22 @@ LABELS = {
     'eeeeeeeeeeee': {'kind': 'news', 'positions': [], 'techniques': [],
                      'needs_manual': False},
 }
+# YouTube Data API v3 enrichment (yt_stats.json) — only some videos present
+YT_STATS = {
+    'fetched_utc': '2026-12-07T00:00:00+00:00',
+    'n': 2,
+    'by_id': {
+        'aaaaaaaaaaaa': {'views': 1000000, 'likes': 12000,
+                         'comments': 300,
+                         'published': '2019-03-04T12:34:56Z',
+                         'duration_s': 1045, 'channel': 'Chan A',
+                         'status': 'public'},
+        'cccccccccccc': {'views': 50000, 'likes': 800, 'comments': 12,
+                         'published': '2021-01-01T00:00:00Z',
+                         'duration_s': 755, 'channel': 'Chan C',
+                         'status': 'public'},
+    },
+}
 # labels.jsonl text: complete lines + a truncated final line + a blank line
 LABELS_TEXT = "\n".join(
     json.dumps({**row, "video_id": vid}) for vid, row in LABELS.items()) + \
@@ -66,7 +82,7 @@ LABELS_TEXT = "\n".join(
 class Fixture:
     """Writes the three data files into a fresh temp dir."""
 
-    def __init__(self):
+    def __init__(self, with_yt=True):
         self.dir = Path(tempfile.mkdtemp(prefix="flowroll-export-test-"))
         self.out = self.dir / "out"
         self.data = self.dir / "data"
@@ -76,6 +92,8 @@ class Fixture:
              'n_videos': len(RANKED_VIDEOS), 'videos': RANKED_VIDEOS}))
         (self.data / "videos_meta.json").write_text(json.dumps(META))
         (self.data / "labels.jsonl").write_text(LABELS_TEXT)
+        if with_yt:
+            (self.data / "yt_stats.json").write_text(json.dumps(YT_STATS))
 
     def teardown(self):
         import shutil
@@ -128,6 +146,41 @@ class MergeVideosTests(unittest.TestCase):
         self.assertEqual((self.ok, self.dead), (5, 1))
 
 
+class HmsTests(unittest.TestCase):
+    def test_with_hours(self):
+        self.assertEqual(ex.hms(3723), "1:02:03")
+
+    def test_minutes_only(self):
+        self.assertEqual(ex.hms(1045), "17:25")
+
+    def test_passthrough(self):
+        self.assertIsNone(ex.hms(None))
+        self.assertIsNone(ex.hms("PT17M25S"))
+
+
+class YtMergeTests(unittest.TestCase):
+    def test_yt_fields_merged_and_null_when_absent(self):
+        yt = YT_STATS["by_id"]
+        videos, _, _ = ex.merge_videos(RANKED_VIDEOS, META, LABELS, yt)
+        by_id = {v['video_id']: v for v in videos}
+        a = by_id['aaaaaaaaaaaa']
+        self.assertEqual(a['views'], 1000000)
+        self.assertEqual(a['likes'], 12000)
+        self.assertEqual(a['published'], '2019-03-04T12:34:56Z')
+        self.assertEqual(a['duration_s'], 1045)
+        self.assertEqual(a['duration_hms'], '17:25')
+        # no yt_stats row -> all nulls, row still present
+        b = by_id['bbbbbbbbbbbb']
+        self.assertIsNone(b['views'])
+        self.assertIsNone(b['likes'])
+        self.assertIsNone(b['published'])
+        self.assertIsNone(b['duration_hms'])
+
+    def test_merge_without_yt_arg(self):
+        videos, _, _ = ex.merge_videos(RANKED_VIDEOS, META, LABELS)
+        self.assertTrue(all(v['views'] is None for v in videos))
+
+
 class MainTests(unittest.TestCase):
     def test_main_writes_site_and_graph_json(self):
         fx = Fixture()
@@ -159,6 +212,27 @@ class MainTests(unittest.TestCase):
         self.assertEqual(edge_pairs, {('closed-guard', 'armbar'),
                                       ('side-control', 'armbar')})
         self.assertTrue(all(e['weight'] == 1 for e in graph['edges']))
+
+    def test_main_publishes_yt_signals(self):
+        fx = Fixture()
+        self.addCleanup(fx.teardown)
+        rc = ex.main(['--data', str(fx.data), '--out', str(fx.out)])
+        self.assertEqual(rc, 0)
+        site = json.loads((fx.out / "site.json").read_text())
+        self.assertEqual(site['yt_fetched_utc'], YT_STATS['fetched_utc'])
+        by_id = {v['video_id']: v for v in site['videos']}
+        self.assertEqual(by_id['aaaaaaaaaaaa']['views'], 1000000)
+        self.assertEqual(by_id['cccccccccccc']['duration_hms'], '12:35')
+        self.assertIsNone(by_id['dddddddddddd']['views'])
+
+    def test_main_without_yt_stats(self):
+        fx = Fixture(with_yt=False)
+        self.addCleanup(fx.teardown)
+        rc = ex.main(['--data', str(fx.data), '--out', str(fx.out)])
+        self.assertEqual(rc, 0)
+        site = json.loads((fx.out / "site.json").read_text())
+        self.assertIsNone(site['yt_fetched_utc'])
+        self.assertTrue(all(v['views'] is None for v in site['videos']))
 
     def test_main_reads_flowroll_data_env(self):
         fx = Fixture()

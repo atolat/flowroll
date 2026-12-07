@@ -13,6 +13,12 @@ export interface Video {
   n_months: number;
   sample_titles?: string[];
   thumb: string;
+  // YouTube Data API v3 signals (null when the video has no yt_stats row)
+  views: number | null;
+  likes: number | null;
+  published: string | null;
+  duration_s: number | null;
+  duration_hms: string | null;
 }
 
 /** site.json payload. */
@@ -24,6 +30,8 @@ export interface SiteData {
   unresolved: number;
   /** 27-position controlled vocabulary, for the position filter. */
   positions: string[];
+  /** When the YouTube engagement signals were fetched (null = none). */
+  yt_fetched_utc: string | null;
   videos: Video[];
 }
 

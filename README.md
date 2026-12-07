@@ -42,17 +42,19 @@ The score is transparent and documented — no hidden composite.
    deterministic for a given input.
 5. **Render** a static site.
 
-Planned, per the roadmap (multi-signal, each shown separately — never a magic
-number): YouTube engagement quality (likes/views, video age) once the Data
-API v3 is hooked up, plus comment sentiment.
+Multi-signal, each shown separately — never a magic number: the community
+score above, plus YouTube engagement (views, likes, upload date, duration —
+displayed as their own values on every row), and later comment sentiment
+(YouTube + Reddit).
 
 ## Data sources
 
 - **Reddit history** — Arctic Shift API (`arctic-shift.photon-reddit.com`),
   r/bjj first; r/jiujitsu, r/brazilianjiujitsu, r/BJJWomen, r/grappling,
   r/bjjvideos later; r/judo and r/wrestling for takedown content only.
-- **YouTube** — oEmbed for title/channel/thumb now; Data API v3 for
-  duration, likes/views and engagement quality once connected.
+- **YouTube** — oEmbed for title/channel/thumb; Data API v3 for views,
+  likes, upload date and duration (refreshed within 30 days per YouTube
+  policy; the API key lives outside the repo and is never committed).
 
 ### Privacy of sources (a hard rule)
 

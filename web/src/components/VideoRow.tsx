@@ -2,8 +2,26 @@ import { Badge, Card, Group } from '@mantine/core';
 import { watchUrl } from '../data';
 import type { Video } from '../types';
 
+function compact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}k`;
+  return String(n);
+}
+
+/** The YouTube signals as separate, visible, labeled values — never a
+ *  composite. Returns null when the video has no yt_stats row. */
+function ytSignals(v: Video): string | null {
+  const parts: string[] = [];
+  if (v.views != null) parts.push(`${compact(v.views)} views`);
+  if (v.likes != null) parts.push(`${compact(v.likes)} likes`);
+  if (v.duration_hms) parts.push(v.duration_hms);
+  if (v.published) parts.push(v.published.slice(0, 4));
+  return parts.length ? parts.join(' · ') : null;
+}
+
 export default function VideoRow({ video, rank }: { video: Video; rank?: number }) {
   const url = watchUrl(video.video_id);
+  const yt = ytSignals(video);
   const baseChip = 'border-line bg-bg text-ink-muted';
   return (
     <Card
@@ -36,6 +54,9 @@ export default function VideoRow({ video, rank }: { video: Video; rank?: number 
             {video.title}
           </a>
           <div className="mt-0.5 text-xs text-ink-muted">{video.channel}</div>
+          {yt ? (
+            <div className="mt-0.5 text-xs tabular-nums text-ink-subtle">{yt}</div>
+          ) : null}
           <Group gap="xs" wrap="wrap" mt="xs">
             <Badge variant="light" className={baseChip} fw={400}>
               <b className="font-semibold text-amber">{video.n_recommender_posts}</b> separate

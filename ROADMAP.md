@@ -15,8 +15,10 @@ a glance.
 - [x] #3 Rank by distinct recommenders across months
 - [x] #6 Static site v0.2: ranked list, search, sorts, mobile layout
       (live via tunnel; permanent URL in #7)
-- [ ] #5 YouTube Data API enrichment: likes/views/tags/comments +
-      dead-link filter (needs Arpan's API key)
+- [x] #5 YouTube Data API enrichment, step 1 (2026-12-07): views, likes,
+      upload date, duration via Data API v3 (20 batch calls), shown as
+      separate visible signals per row + "most views" sort; dead-link
+      filter already in place. Comment sentiment = M3 (policy review first).
 - [ ] #4 → superseded by M1's taxonomy labeler (sentiment axis kept)
 - [ ] #7 AWS: S3 + CloudFront + ACM + DNS, CloudFormation, `bjj-*` (needs-review)
 - [ ] #8 Repo bootstrap on GitHub (needs Arpan's repo + token)
@@ -45,7 +47,9 @@ Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
       fetched at runtime; design language matched to cachemeifyoucan.dev
       (dark token set, bokeh background, Chakra Petch / JetBrains Mono /
       Press Start 2P)
-- [ ] Ranking v2: engagement-quality chip (needs #5 API key)
+- [x] Ranking v2: YouTube engagement shown as separate visible signals
+      (views · likes · duration · year per row) + "most views" sort
+      (2026-12-07; #5 API key)
 - [ ] `docs/ranking.md` published
 
 ## M2 — Graph layer (transitions & counters)
@@ -61,6 +65,9 @@ Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
 
 ## M3 — YouTube comment sentiment
 
+- PREREQ (Arpan, 2026-12-06): read YouTube Developer Policies on derived
+  metrics + the 30-day refresh rule before building; Reddit-side sentiment
+  is already allowed
 - commentThreads on top-N videos, local-model sentiment, shown as chip
 - quota plan before bulk runs
 

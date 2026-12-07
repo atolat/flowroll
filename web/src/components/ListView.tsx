@@ -3,7 +3,7 @@ import { Group, Select, Text } from '@mantine/core';
 import type { SiteData } from '../types';
 import VideoRow from './VideoRow';
 
-type SortKey = 'score' | 'n_recommender_posts' | 'n_months';
+type SortKey = 'score' | 'n_recommender_posts' | 'n_months' | 'views';
 
 const SECTIONS: { id: string; title: string; kinds: readonly string[] }[] = [
   { id: 'mat', title: 'Techniques & positions', kinds: ['technique', 'position', 'drill'] },
@@ -16,6 +16,7 @@ const SORTS: { value: SortKey; label: string }[] = [
   { value: 'score', label: 'Rank: weighted' },
   { value: 'n_recommender_posts', label: 'Rank: most recommenders' },
   { value: 'n_months', label: 'Rank: longest-running' },
+  { value: 'views', label: 'Rank: most views' },
 ];
 
 export default function ListView({ site, query }: { site: SiteData; query: string }) {
@@ -50,7 +51,12 @@ export default function ListView({ site, query }: { site: SiteData; query: strin
       ...s,
       videos: rows
         .filter((v) => s.kinds.includes(v.kind))
-        .sort((a, b) => b[sort] - a[sort] || b.n_recommender_posts - a.n_recommender_posts),
+        .sort((a, b) => {
+          // views sort: missing stats rank last
+          const av = sort === 'views' ? (a.views ?? -1) : a[sort];
+          const bv = sort === 'views' ? (b.views ?? -1) : b[sort];
+          return bv - av || b.n_recommender_posts - a.n_recommender_posts;
+        }),
     })).filter((s) => s.videos.length > 0);
   }, [site, query, sort, pos]);
 

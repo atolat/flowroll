@@ -6,6 +6,8 @@ Reads the three READ-ONLY data files (env FLOWROLL_DATA, default ./data):
                       n_months, sample_titles), best first
   videos_meta.json  — {video_id: {title, channel, dead}} (YouTube oEmbed)
   labels.jsonl      — taxonomy labels (kind, positions, techniques, ...)
+  yt_stats.json     — optional: YouTube Data API v3 stats (views, likes,
+                      comments, published, duration) from yt_enrich.py
 
 Writes (frontend fetches both at runtime — no SSR, no backend):
   web/public/data/site.json  — merged rows (kind/positions/techniques/dead/
@@ -51,19 +53,33 @@ def load_labels(path):
     return labels
 
 
-def merge_videos(ranked, meta, labels):
+def hms(seconds):
+    """Seconds -> 'HH:MM:SS' (hours omitted when 0); None passthrough."""
+    if not isinstance(seconds, (int, float)):
+        return None
+    s = int(seconds)
+    h, rem = divmod(s, 3600)
+    m, s2 = divmod(rem, 60)
+    return (f"{h}:{m:02d}:{s2:02d}" if h else f"{m}:{s2:02d}")
+
+
+def merge_videos(ranked, meta, labels, yt=None):
     """Merge ranked rows with YouTube metadata + taxonomy labels.
 
     Returns (videos, resolved, unresolved): videos sorted by score
     descending with dead videos last (the same rule the v0.2 site used),
     each row carrying title/channel/thumb/dead/kind/positions/techniques.
+    ``yt`` (optional) maps video_id -> stats row from yt_stats.json;
+    missing ids get nulls — each signal stays separately visible.
     """
+    yt = yt or {}
     videos = []
     ok = dead = 0
     for row in ranked:
         vid = row["video_id"]
         m = meta.get(vid, {})
         label = labels.get(vid, {})
+        y = yt.get(vid)
         dead_flag = bool(m.get("dead")) or not m.get("title")
         if m.get("title"):
             ok += 1
@@ -80,19 +96,26 @@ def merge_videos(ranked, meta, labels):
             "positions": label.get("positions") or [],
             "techniques": label.get("techniques") or [],
             "needs_manual": bool(label.get("needs_manual")),
+            "views": y.get("views") if y else None,
+            "likes": y.get("likes") if y else None,
+            "published": (y or {}).get("published") or None,
+            "duration_s": (y or {}).get("duration_s"),
+            "duration_hms": hms((y or {}).get("duration_s")),
         })
     videos.sort(key=lambda v: (v["dead"], -v["score"]))
     return videos, ok, dead
 
 
-def build_site_payload(ranked_doc, meta, labels):
+def build_site_payload(ranked_doc, meta, labels, yt=None):
     """Assemble the site.json payload (list view input).
 
     ranked_doc is the parsed ranked.json (``generated_utc``, ``n_videos``,
-    ``videos`` rows, best first).
+    ``videos`` rows, best first). ``yt`` is the ``by_id`` map from
+    yt_stats.json (optional); the fetch timestamp is set by the caller
+    on the returned payload.
     """
     ranked = ranked_doc["videos"]
-    videos, ok, dead = merge_videos(ranked, meta, labels)
+    videos, ok, dead = merge_videos(ranked, meta, labels, yt or {})
     return {
         "generated_utc": ranked_doc.get("generated_utc", ""),
         "n_videos": ranked_doc.get("n_videos", len(videos)),
@@ -101,6 +124,7 @@ def build_site_payload(ranked_doc, meta, labels):
         "unresolved": dead,
         # full 27-position controlled vocabulary, for the position filter
         "positions": list(graph_mod.POSITIONS),
+        "yt_fetched_utc": (yt or {}).get("fetched_utc"),
         "videos": videos,
     }
 
@@ -129,8 +153,13 @@ def main(argv=None):
     meta = (json.load(open(meta_path, encoding="utf-8"))
             if os.path.exists(meta_path) else {})
     labels = load_labels(os.path.join(args.data, "labels.jsonl"))
+    yt_path = os.path.join(args.data, "yt_stats.json")
+    yt_doc = (json.load(open(yt_path, encoding="utf-8"))
+              if os.path.exists(yt_path) else None)
 
-    site = build_site_payload(ranked_doc, meta, labels)
+    site = build_site_payload(ranked_doc, meta, labels,
+                              (yt_doc or {}).get("by_id"))
+    site["yt_fetched_utc"] = (yt_doc or {}).get("fetched_utc")
     # Same scope/order as the list: ranked order (score desc), dead-aware.
     graph = graph_mod.build_graph(labels, ranked, meta)
 
