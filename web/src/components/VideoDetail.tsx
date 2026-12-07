@@ -41,7 +41,7 @@ function NodeChip({
 }
 
 /** Detail view for one video: community signals, YouTube signals,
- *  Reddit-side sentiment, mentioning posts (sample) and graph neighbors.
+ *  Reddit-side sentiment, mentioning posts (sample) and related nodes.
  *  Every signal stays a separate labeled value — no composite. */
 export default function VideoDetail({
   video,
@@ -194,7 +194,7 @@ export default function VideoDetail({
         {own.length > 0 ? (
           <div className="mt-6 border-t border-line pt-4">
             <div className="mb-2 font-pixel text-[8px] text-ink-subtle">
-              ALSO APPEARS IN THE GRAPH
+              ALSO COVERED BY THIS VIDEO
             </div>
             <Group gap="xs" wrap="wrap">
               {own.map((n) => (

@@ -1,5 +1,17 @@
 # FlowRoll roadmap
 
+**Content goal (Arpan, 2026-12-07): do better than the content served by
+osspjj.com** ("Open Source BJJ", free curated BJJ video tree). Read of the
+competitor (2026-12-07, landing page via search index; live site flaky DNS):
+tree navigation + title search, Gi/No-Gi filter, every video vetted by a
+verified black belt (single-curator yes/no), per-user timestamped notes
+(jump-to-timestamp, search), coach→student video sharing, free forever.
+Where we already beat it: community-ranked (not single curator), 991
+nominated / 907 curated videos, LLM relevance gate. Where it beats us:
+notes feature, Gi filter. Where we beat BOTH: M3 structured notes (theirs
+are user free-text; ours are generated per video, tap-to-seek, with
+drills) + position learning paths (neither site has a syllabus).
+
 Milestones from the kickoff brief + 2026-12-06 direction change (Arpan):
 multi-signal ranking (Reddit + YouTube quality), taxonomy-first
 organization (tree → graph, cf. ossbjj.org / digitsu.com), mobile-first UI.
@@ -59,16 +71,32 @@ Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
       (53 off-topic, 31 MMA), hero curation line renders, junk gone
 - [ ] `docs/ranking.md` published
 
-## M2 — Graph layer (transitions & counters)
+## M2 — Graph layer (retired 2026-12-07)
 
-- [x] Graph visualization v1 (2026-12-06, with frontend v0.3): Cytoscape.js
-  position ⇄ technique co-occurrence graph (react-cytoscapejs + cytoscape,
-  cose force layout — no custom canvas/physics), node size/font ∝ video
-  count, edge width ∝ shared videos, search dims non-matches, click node →
-  top-10 videos panel (side card desktop / bottom sheet mobile)
-- [ ] position→position and technique→counter edges (labeler pass 2 +
-  match-breakdown content)
-- [ ] video detail page: all mentions, graph neighbors, comment-sentiment chip
+- [x] Graph visualization v1 (2026-12-06): Cytoscape.js position ⇄
+  technique co-occurrence graph (cose force layout), node size ∝ video
+  count, click node → top-10 videos panel
+- [x] Graph view RETIRED from the UI (2026-12-07, Arpan: "pretty
+  unusable... not intuitive"): everything reachable from it (pick a
+  position/technique → its videos) is already better served by tree +
+  grid + search; its only unique signal (co-occurrence) is not a user
+  goal; cose layout is randomized per load with no orientation.
+  `graph.json` export kept (cheap; co-occurrence + future counter edges
+  feed "related / counters" chips in the notes layer instead)
+- [ ] video detail page: all mentions, related/counter chips
+  (comment-sentiment chip = M4)
+
+## M2b — Quick wins for ossbjj parity (2026-12-07)
+
+- [ ] Gi / No-Gi filter in the list UI: `gi` field (gi|nogi|both|unknown)
+  already in taxonomy labels — expose as a filter control
+- [ ] Position learning paths ("syllabus" differentiator — neither
+  ossbjj nor digitsu has this): per position, an ordered sequence of
+  techniques drawn from ranking + notes (setup → control → finish →
+  counters where data exists); renders as a numbered path on the
+  position page, each step linking to its top video + note. Ordering
+  source: community score first, progression heuristics second;
+  review queue for Arpan. Blocks on M3 notes being useful content
 
 ## M3 — Video notes + resource wiki (Arpan request, 2026-12-07)
 

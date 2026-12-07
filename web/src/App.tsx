@@ -5,7 +5,6 @@ import {
   Center,
   Drawer,
   MantineProvider,
-  SegmentedControl,
   TextInput,
   createTheme,
 } from '@mantine/core';
@@ -15,13 +14,10 @@ import type { GraphData, SiteData } from './types';
 import { type Sel } from './sel';
 import BokehBackground from './components/BokehBackground';
 import ListView from './components/ListView';
-import GraphView from './components/GraphView';
 import PositionGrid from './components/PositionGrid';
 import TreeNav from './components/TreeNav';
 import VideoDetail from './components/VideoDetail';
 import type { GraphNode } from './types';
-
-type View = 'list' | 'graph';
 
 const theme = createTheme({
   fontFamily: 'var(--font-body)',
@@ -77,7 +73,6 @@ function Hero({ site }: { site: SiteData }) {
 }
 
 export default function App() {
-  const [view, setView] = useState<View>('list');
   const [query, setQuery] = useState('');
   const [sel, setSel] = useState<Sel>({});
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -141,25 +136,11 @@ export default function App() {
                 </span>
               </a>
               <div className="ml-auto flex items-center gap-2 md:gap-3">
-                <SegmentedControl
-                  size="sm"
-                  value={view}
-                  onChange={(v) => v && setView(v as View)}
-                  data={[
-                    { label: 'List', value: 'list' },
-                    { label: 'Graph', value: 'graph' },
-                  ]}
-                  className="max-w-[210px]"
-                />
                 <TextInput
                   size="sm"
                   value={query}
                   onChange={(e) => setQuery(e.currentTarget.value)}
-                  placeholder={
-                    view === 'list'
-                      ? 'Search title, channel, technique…'
-                      : 'Search nodes… (dims non-matches)'
-                  }
+                  placeholder="Search title, channel, technique…"
                   className="w-[46vw] min-w-[120px] md:w-[300px]"
                 />
               </div>
@@ -206,29 +187,25 @@ export default function App() {
                   LOADING
                 </span>
               </Center>
-            ) : view === 'list' ? (
-              detailVideo ? (
-                <VideoDetail
-                  video={detailVideo}
-                  graph={graph}
-                  onBack={() => setDetailId(null)}
-                  onPickNode={pickGraphNode}
-                />
-              ) : (
-                <>
-                  <Hero site={site} />
-                  {mat && <PositionGrid mat={mat} sel={sel} onPick={pickPosition} />}
-                  <ListView
-                    site={site}
-                    query={query}
-                    sel={sel}
-                    onClear={() => setSel({})}
-                    onOpen={setDetailId}
-                  />
-                </>
-              )
+            ) : detailVideo ? (
+              <VideoDetail
+                video={detailVideo}
+                graph={graph}
+                onBack={() => setDetailId(null)}
+                onPickNode={pickGraphNode}
+              />
             ) : (
-              <GraphView graph={graph} videos={site.videos} query={query} />
+              <>
+                <Hero site={site} />
+                {mat && <PositionGrid mat={mat} sel={sel} onPick={pickPosition} />}
+                <ListView
+                  site={site}
+                  query={query}
+                  sel={sel}
+                  onClear={() => setSel({})}
+                  onOpen={setDetailId}
+                />
+              </>
             )}
           </div>
         </AppShell.Main>

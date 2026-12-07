@@ -16,9 +16,7 @@
     "@tsparticles/engine": "4.6.0",
     "@tsparticles/react": "4.6.0",
     "@tsparticles/slim": "4.6.0",
-    "cytoscape": "^3.35.0",
     "react": "^19.3.1",
-    "react-cytoscapejs": "^2.0.0",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
