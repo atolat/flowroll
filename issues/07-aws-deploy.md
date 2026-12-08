@@ -52,11 +52,13 @@ origin** — *not* an OAI/OAC origin. Three findings forced this:
    when the same key serves 200 to anonymous S3 (verified: bucket public, all
    objects present, OAI ARN matches the bucket policy). Root cause not pinned
    down, but the OAI path is unreliable here, so the site uses a plain origin.
-2. **A plain/custom origin must not forward the viewer `Host` header.** With a
-   Host-forwarding origin request policy, S3 sees `flowroll.cachemeifyoucan.dev`
-   and returns `NoSuchBucket`. The distribution therefore uses a custom
-   no-viewer-header `OriginRequestPolicy` (`HeadersConfig.HeaderBehavior: none`),
-   so CloudFront sends the origin's own (S3 bucket) domain as the Host.
+2. **Do not attach a Host-forwarding origin request policy.** A plain/custom
+   origin with the default origin-request behavior already sends the origin's
+   own (S3 bucket) domain as the `Host` header on origin fetches — which is what
+   S3 requires. A Host-forwarding `OriginRequestPolicy` would make S3 see the
+   viewer's hostname (`flowroll.cachemeifyoucan.dev`) and return `NoSuchBucket`.
+   The live distribution has no origin request policy and serves 200s; the
+   template matches it exactly.
 3. **S3 returns `403` (not `404`) for a missing key unless the requester can
    `ListBucket`.** The SPA needs missing paths to 404 so the `404→200 /index.html`
    `CustomErrorResponse` rewrites them to the app shell; the public policy thus

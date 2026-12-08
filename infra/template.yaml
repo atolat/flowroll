@@ -85,23 +85,12 @@ Resources:
             Action: s3:ListBucket
             Resource: !Sub "${SiteBucket.Arn}"
 
-  # No viewer headers are forwarded to the origin, so CloudFront uses the
-  # origin's own domain (the S3 bucket domain) as the Host header. S3 requires
-  # that; a Host-forwarding policy makes S3 see the viewer hostname and return
-  # NoSuchBucket. (This CloudFront needs a non-Host-forwarding origin request
-  # policy when the origin is a plain/custom origin on an S3 bucket domain.)
-  OriginRequestPolicy:
-    Type: AWS::CloudFront::OriginRequestPolicy
-    Properties:
-      OriginRequestPolicyConfig:
-        Name: flowroll-s3-noviewer
-        Comment: Forwards no viewer headers; origin Host defaults to the S3 bucket domain
-        HeadersConfig:
-          HeaderBehavior: none
-        CookiesConfig:
-          CookieBehavior: none
-        QueryStringsConfig:
-          QueryStringBehavior: none
+  # No OriginRequestPolicy is attached on purpose: with the default origin
+  # request behavior CloudFront sends the origin's own domain (the S3 bucket
+  # domain) as the Host header on origin fetches, which is what S3 requires.
+  # Do NOT attach a Host-forwarding origin request policy here — it would make
+  # S3 see the viewer's hostname and return NoSuchBucket. (Verified against the
+  # live distribution, which has no origin request policy and serves 200s.)
 
   Distribution:
     Type: AWS::CloudFront::Distribution
@@ -125,7 +114,6 @@ Resources:
             - HEAD
           Compress: true
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
-          OriginRequestPolicyId: !Ref OriginRequestPolicy # no-viewer (Host = S3 bucket domain)
         Origins:
           # Plain origin via CustomOriginConfig (NO S3OriginConfig / OAI): the
           # bucket is public-read, so CloudFront fetches anonymously over HTTPS.
