@@ -1,0 +1,184 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  FlowRoll static site (project=bjj): public-read S3 served by CloudFront,
+  ACM cert, and a Route53 A-alias record for flowroll.cachemeifyoucan.dev.
+  The bucket is public-read (the content is a public site); CloudFront fronts
+  it with a plain HTTPS origin. The OAI origin path is NOT used because this
+  account's CloudFront->S3 OAI origin returns NotFound for existing keys
+  while the same key serves 200 to anonymous (see issues/07-aws-deploy.md).
+  WAF is excluded because the account permissions boundary does not allow wafv2.
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: DNS }
+        Parameters: [ DomainName, HostedZoneName ]
+      - Label: { default: Buckets }
+        Parameters: [ BucketName ]
+      - Label: { default: Certificate }
+        Parameters: [ CertificateArn ]
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: flowroll.cachemeifyoucan.dev
+    Description: Hostname to serve (A-alias record target)
+  HostedZoneName:
+    Type: String
+    Default: cachemeifyoucan.dev
+    Description: Route53 zone that owns the record
+  BucketName:
+    Type: String
+    Default: bjj-flowroll-static
+    Description: Public-read content bucket for the static site
+  CertificateArn:
+    Type: String
+    Description: >-
+      ACM certificate ARN (us-east-1) covering DomainName. Provisioned
+      OUTSIDE this stack via the ACM API (see infra/deploy.sh) because
+      AWS::ACM::Certificate is not available to CloudFormation in this
+      account/region. Must be ISSUED before deploy.
+
+Mappings:
+  AWS:
+    Global:
+      CloudFrontZoneId: Z2FDTNDATAQYW2
+
+Resources:
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      # Public-read: the bucket policy (below) is Principal *; PAB must be
+      # off for the policy to apply.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        IgnorePublicAcls: false
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      Tags:
+        - { Key: project, Value: bjj }
+
+  # Public read: CloudFront (and browsers) fetch objects anonymously. The
+  # content is a public site, so an open read is acceptable here. ListBucket is
+  # also public: without it S3 returns 403 (not 404) for a missing key, which
+  # breaks the SPA 404->index.html rewrite (deep links would 403). Exposing the
+  # key listing is harmless — the keys are the site's own public assets.
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PublicReadOnly
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+          - Sid: PublicListBucket
+            Effect: Allow
+            Principal: "*"
+            Action: s3:ListBucket
+            Resource: !Sub "${SiteBucket.Arn}"
+
+  # No viewer headers are forwarded to the origin, so CloudFront uses the
+  # origin's own domain (the S3 bucket domain) as the Host header. S3 requires
+  # that; a Host-forwarding policy makes S3 see the viewer hostname and return
+  # NoSuchBucket. (This CloudFront needs a non-Host-forwarding origin request
+  # policy when the origin is a plain/custom origin on an S3 bucket domain.)
+  OriginRequestPolicy:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: flowroll-s3-noviewer
+        Comment: Forwards no viewer headers; origin Host defaults to the S3 bucket domain
+        HeadersConfig:
+          HeaderBehavior: none
+        CookiesConfig:
+          CookieBehavior: none
+        QueryStringsConfig:
+          QueryStringBehavior: none
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        HttpVersion: http2
+        PriceClass: PriceClass_100
+        DefaultRootObject: index.html
+        Aliases:
+          - !Ref DomainName
+        DefaultCacheBehavior:
+          TargetOriginId: bjj-static
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          OriginRequestPolicyId: !Ref OriginRequestPolicy # no-viewer (Host = S3 bucket domain)
+        Origins:
+          # Plain origin via CustomOriginConfig (NO S3OriginConfig / OAI): the
+          # bucket is public-read, so CloudFront fetches anonymously over HTTPS.
+          # NOTE: this CloudFront requires the CustomOriginConfig wrapper — a
+          # bare OriginProtocolPolicy on the origin is rejected (ParamValidation).
+          - Id: bjj-static
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginPath: ""
+            CustomOriginConfig:
+              HTTPPort: 80
+              HTTPSPort: 443
+              OriginProtocolPolicy: https-only
+              OriginSslProtocols:
+                - TLSv1.2
+              OriginReadTimeout: 30
+              OriginKeepaliveTimeout: 5
+            ConnectionAttempts: 3
+            ConnectionTimeout: 10
+        ViewerCertificate:
+          AcmCertificateArn: !Ref CertificateArn
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        CustomErrorResponses:
+          # SPA deep links: serve index.html and let the app route
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+      Tags:
+        - { Key: project, Value: bjj }
+
+  DnsRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneName: !Sub "${HostedZoneName}."
+      Name: !Ref DomainName
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt Distribution.DomainName
+        HostedZoneId: !FindInMap [ AWS, Global, CloudFrontZoneId ]
+
+Outputs:
+  DistributionDomain:
+    Description: CloudFront domain name
+    Value: !GetAtt Distribution.DomainName
+  DistributionId:
+    Description: Distribution id (for invalidations)
+    Value: !Ref Distribution
+  DistributionURL:
+    Description: Public URL
+    Value: !Sub "https://${DomainName}/"
+  SiteBucket:
+    Description: Public-read content bucket
+    Value: !Ref SiteBucket
+  CertificateArn:
+    Description: ACM certificate ARN (provisioned outside the stack)
+    Value: !Ref CertificateArn

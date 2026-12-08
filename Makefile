@@ -19,7 +19,7 @@ infra-deploy:
 
 # Static-check the CloudFormation template.
 lint:
-	$(CFNLINT) infra/bjj-flowroll.yaml
+	$(CFNLINT) infra/template.yaml
 
 # Tear down the stack (guarded).
 destroy:
