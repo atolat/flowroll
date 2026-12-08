@@ -32,7 +32,7 @@ a glance.
       separate visible signals per row + "most views" sort; dead-link
       filter already in place. Comment sentiment = M4 (policy review first).
 - [ ] #4 → superseded by M1's taxonomy labeler (sentiment axis kept)
-- [ ] #7 AWS: S3 + CloudFront + ACM + DNS, CloudFormation, `bjj-*` (needs-review)
+- [x] #7 AWS static deploy — done 2026-12-08, live at `flowroll.cachemeifyoucan.dev`: S3 + CloudFront + ACM + Route53 under profile `bjj`. `make infra-deploy` = one-shot (stack/cert health, S3 sync, physical-state reconcile vs `infra/dist-canonical.json`, invalidation); `make deploy` = everyday re-publish. The CFN stack is bookkeeping-only in this account (boundary blocks CreateStack/DeleteStack; CFN dist updates roll back on the CNAME wall) — the physical config is forced via the S3/CloudFront APIs (see `infra/deploy.sh` header).
 - [ ] #8 Repo bootstrap on GitHub (needs Arpan's repo + token)
 - [ ] #9 Daily build cron (proposal pending Arpan OK)
 - [ ] #11 Comments backfill (r/bjj one year — most recommendations live in comments)

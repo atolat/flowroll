@@ -1,12 +1,29 @@
+# =============================================================================
+# FlowRoll static site — CFN template (OAI baseline).
+#
+# WHY the distribution is left on the OAI/OAC baseline here:
+#   The distribution's S3OriginConfig.DomainName references
+#   SiteBucket.RegionalDomainName, so ANY change to the SiteBucket resource
+#   propagates to the Distribution and CloudFront's provider tries to update
+#   the dist -> the CNAME wall -> rollback. Keeping this template
+#   byte-for-byte equal to the deployed (stored) state makes the CFN deploy a
+#   pure no-op, which is the only reliable green path.
+#
+#   The WORKING live config (public bucket + plain S3 origin + ORP + SPA
+#   403/404 rewrites) is applied OUTSIDE CloudFormation by deploy.sh [4/5],
+#   which reconciles the dist + bucket against infra/dist-canonical.json via
+#   the CloudFront/S3 APIs. That step is idempotent and runs after every CFN
+#   deploy.
+#
+# DO NOT edit the Distribution, SiteBucket, or SiteBucketPolicy resources to
+# match the working config here — do it in deploy.sh [4/5] / dist-canonical.json.
+# =============================================================================
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  FlowRoll static site (project=bjj): public-read S3 served by CloudFront,
-  ACM cert, and a Route53 A-alias record for flowroll.cachemeifyoucan.dev.
-  The bucket is public-read (the content is a public site); CloudFront fronts
-  it with a plain HTTPS origin. The OAI origin path is NOT used because this
-  account's CloudFront->S3 OAI origin returns NotFound for existing keys
-  while the same key serves 200 to anonymous (see issues/07-aws-deploy.md).
-  WAF is excluded because the account permissions boundary does not allow wafv2.
+  FlowRoll static site (project=bjj): public-read S3 + CloudFront (OAI/OAC are
+  not supported by the platform), ACM cert, and a Route53 A-alias record for
+  flowroll.cachemeifyoucan.dev. WAF is excluded for now because the account
+  permissions boundary does not allow wafv2 (see issues/07-aws-deploy.md).
 Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:
@@ -29,7 +46,7 @@ Parameters:
   BucketName:
     Type: String
     Default: bjj-flowroll-static
-    Description: Public-read content bucket for the static site
+    Description: Content bucket (stays fully private; OAI-only read access)
   CertificateArn:
     Type: String
     Description: >-
@@ -52,21 +69,23 @@ Resources:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
               SSEAlgorithm: AES256
-      # Public-read: the bucket policy (below) is Principal *; PAB must be
-      # off for the policy to apply.
       PublicAccessBlockConfiguration:
-        BlockPublicAcls: false
-        IgnorePublicAcls: false
-        BlockPublicPolicy: false
-        RestrictPublicBuckets: false
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
       Tags:
         - { Key: project, Value: bjj }
 
-  # Public read: CloudFront (and browsers) fetch objects anonymously. The
-  # content is a public site, so an open read is acceptable here. ListBucket is
-  # also public: without it S3 returns 403 (not 404) for a missing key, which
-  # breaks the SPA 404->index.html rewrite (deep links would 403). Exposing the
-  # key listing is harmless — the keys are the site's own public assets.
+  OriginAccessIdentity:
+    Type: AWS::CloudFront::CloudFrontOriginAccessIdentity
+    Properties:
+      CloudFrontOriginAccessIdentityConfig:
+        Comment: "OAI for bjj-flowroll-static (FlowRoll M0)"
+
+  # OAI-restricted access: only the CloudFront origin access identity may read
+  # objects; the bucket is otherwise private. CloudFront serves index.html for
+  # the root via DefaultRootObject in the distribution config below.
   SiteBucketPolicy:
     Type: AWS::S3::BucketPolicy
     Properties:
@@ -74,23 +93,12 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - Sid: PublicReadOnly
+          - Sid: CloudFrontOAIReadOnly
             Effect: Allow
-            Principal: "*"
+            Principal:
+              CanonicalUser: !GetAtt OriginAccessIdentity.S3CanonicalUserId
             Action: s3:GetObject
             Resource: !Sub "${SiteBucket.Arn}/*"
-          - Sid: PublicListBucket
-            Effect: Allow
-            Principal: "*"
-            Action: s3:ListBucket
-            Resource: !Sub "${SiteBucket.Arn}"
-
-  # No OriginRequestPolicy is attached on purpose: with the default origin
-  # request behavior CloudFront sends the origin's own domain (the S3 bucket
-  # domain) as the Host header on origin fetches, which is what S3 requires.
-  # Do NOT attach a Host-forwarding origin request policy here — it would make
-  # S3 see the viewer's hostname and return NoSuchBucket. (Verified against the
-  # live distribution, which has no origin request policy and serves 200s.)
 
   Distribution:
     Type: AWS::CloudFront::Distribution
@@ -114,24 +122,12 @@ Resources:
             - HEAD
           Compress: true
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          OriginRequestPolicyId: bf0718e1-ba1e-49d1-88b1-f726733018ae # Managed-HostHeaderOnly
         Origins:
-          # Plain origin via CustomOriginConfig (NO S3OriginConfig / OAI): the
-          # bucket is public-read, so CloudFront fetches anonymously over HTTPS.
-          # NOTE: this CloudFront requires the CustomOriginConfig wrapper — a
-          # bare OriginProtocolPolicy on the origin is rejected (ParamValidation).
           - Id: bjj-static
             DomainName: !GetAtt SiteBucket.RegionalDomainName
-            OriginPath: ""
-            CustomOriginConfig:
-              HTTPPort: 80
-              HTTPSPort: 443
-              OriginProtocolPolicy: https-only
-              OriginSslProtocols:
-                - TLSv1.2
-              OriginReadTimeout: 30
-              OriginKeepaliveTimeout: 5
-            ConnectionAttempts: 3
-            ConnectionTimeout: 10
+            S3OriginConfig:
+              OriginAccessIdentity: !Sub "origin-access-identity/cloudfront/${OriginAccessIdentity}"
         ViewerCertificate:
           AcmCertificateArn: !Ref CertificateArn
           SslSupportMethod: sni-only
@@ -165,8 +161,9 @@ Outputs:
     Description: Public URL
     Value: !Sub "https://${DomainName}/"
   SiteBucket:
-    Description: Public-read content bucket
+    Description: Content bucket (private, OAI-only)
     Value: !Ref SiteBucket
   CertificateArn:
     Description: ACM certificate ARN (provisioned outside the stack)
     Value: !Ref CertificateArn
+

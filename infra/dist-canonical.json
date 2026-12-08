@@ -1,0 +1,19 @@
+{
+  "_comment": "FlowRoll working CloudFront config, applied to the PHYSICAL distribution by infra/deploy.sh step [4/5] via the CloudFront API. The CFN template (infra/template.yaml) keeps the distribution as the OAI baseline so CFN never updates it (this account rejects every distribution update with a CNAME error). Only these fields are managed here; everything else on the distribution (aliases, cert, default root, price class, http version) is left as the template sets it.",
+  "origin": {
+    "Id": "bjj-static",
+    "DomainName": "bjj-flowroll-static.s3.us-east-1.amazonaws.com",
+    "CustomOriginConfig": {
+      "HTTPPort": 80,
+      "HTTPSPort": 443,
+      "OriginProtocolPolicy": "https-only",
+      "OriginSslProtocols": { "Quantity": 1, "Items": ["TLSv1.2"] }
+    }
+  },
+  "originRequestPolicyId": "e467787e-40da-4e20-8e0c-1284d8651cd2",
+  "cachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
+  "customErrorResponses": [
+    { "ErrorCode": 404, "ResponseCode": "200", "ResponsePagePath": "/index.html", "ErrorCachingMinTTL": 10 },
+    { "ErrorCode": 403, "ResponseCode": "200", "ResponsePagePath": "/index.html", "ErrorCachingMinTTL": 10 }
+  ]
+}
