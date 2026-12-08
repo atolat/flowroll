@@ -1,0 +1,11 @@
+# cfn-lint config for FlowRoll infra.
+#
+# E3006 ("resource type does not exist in region") is ignored: cfn-lint's
+# enhanced-schema bundle does not ship an AWS::ACM::Certificate schema at all,
+# so it cannot recognize the type. ACM in us-east-1 is REQUIRED for the
+# CloudFront certificate and is fully supported by CloudFormation — this is a
+# linter limitation, not a real problem.
+regions:
+  - us-east-1
+ignore_checks:
+  - E3006
