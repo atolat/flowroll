@@ -88,8 +88,10 @@ Kind → Position → Action → Technique (design: `docs/taxonomy.md`).
 
 ## M2b — Quick wins for ossbjj parity (2026-12-07)
 
-- [ ] Gi / No-Gi filter in the list UI: `gi` field (gi|nogi|both|unknown)
-  already in taxonomy labels — expose as a filter control
+- [x] Gi / No-Gi filter in the list UI (2026-12-09): `gi` field
+  (gi|nogi|both|unknown) exported per row + toolbar select (All/Gi/No-Gi;
+  "both" content matches both modes, "unknown" matches neither) + per-row
+  gi badge (sky, only when stated); browser-verified counts 48/100/878
 - [ ] Position learning paths ("syllabus" differentiator — neither
   ossbjj nor digitsu has this): per position, an ordered sequence of
   techniques drawn from ranking + notes (setup → control → finish →

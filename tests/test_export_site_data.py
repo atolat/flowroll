@@ -48,13 +48,13 @@ META = {
 LABELS = {
     'aaaaaaaaaaaa': {'kind': 'technique', 'positions': ['closed-guard'],
                      'techniques': ['armbar'], 'needs_manual': False,
-                     'sentiment': 'positive'},
+                     'sentiment': 'positive', 'gi': 'gi'},
     'bbbbbbbbbbbb': {'kind': 'drill', 'positions': ['mount'],
                      'techniques': ['mount-escape'], 'needs_manual': True,
-                     'sentiment': 'negative'},
+                     'sentiment': 'negative', 'gi': 'nogi'},
     'cccccccccccc': {'kind': 'technique', 'positions': ['side-control'],
                      'techniques': ['armbar'], 'needs_manual': False,
-                     'sentiment': 'neutral'},
+                     'sentiment': 'neutral', 'gi': 'both'},
     'dddddddddddd': {'kind': 'match', 'positions': [], 'techniques': [],
                      'needs_manual': False},
     'eeeeeeeeeeee': {'kind': 'news', 'positions': [], 'techniques': [],
@@ -158,6 +158,16 @@ class MergeVideosTests(unittest.TestCase):
         # no label row at all -> None
         self.assertIsNone(by_id['ffffffffffff']['sentiment'])
 
+    def test_gi_merged_and_default_unknown(self):
+        by_id = {v['video_id']: v for v in self.videos}
+        self.assertEqual(by_id['aaaaaaaaaaaa']['gi'], 'gi')
+        self.assertEqual(by_id['bbbbbbbbbbbb']['gi'], 'nogi')
+        self.assertEqual(by_id['cccccccccccc']['gi'], 'both')
+        # no gi key in the label -> "unknown" (not stated), never a guess
+        self.assertEqual(by_id['dddddddddddd']['gi'], 'unknown')
+        # no label row at all -> "unknown"
+        self.assertEqual(by_id['ffffffffffff']['gi'], 'unknown')
+
 
 class HmsTests(unittest.TestCase):
     def test_with_hours(self):
@@ -260,6 +270,12 @@ class MainTests(unittest.TestCase):
         self.assertEqual(site['unresolved'], 1)
         self.assertEqual([v['video_id'] for v in site['videos'][:2]],
                          ['aaaaaaaaaaaa', 'bbbbbbbbbbbb'])
+        # gi rides on every row (labeler field; unknown when not stated)
+        by_id = {v['video_id']: v for v in site['videos']}
+        self.assertEqual(by_id['aaaaaaaaaaaa']['gi'], 'gi')
+        self.assertEqual(by_id['bbbbbbbbbbbb']['gi'], 'nogi')
+        self.assertEqual(by_id['cccccccccccc']['gi'], 'both')
+        self.assertEqual(by_id['ffffffffffff']['gi'], 'unknown')
 
         # kind sections + navigation tree in the payload
         self.assertEqual(site['sections'], ex.SECTIONS)

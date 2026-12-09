@@ -5,6 +5,14 @@ import { selEmpty, selLabels, type Sel } from '../sel';
 import VideoRow from './VideoRow';
 
 type SortKey = 'score' | 'n_recommender_posts' | 'n_months' | 'views';
+type GiFilter = 'all' | 'gi' | 'nogi';
+
+/** Which label values pass each gi filter. "both" content is watchable in
+ *  either mode, so it matches both; "unknown" (not stated) matches none. */
+const GI_MATCH: Record<Exclude<GiFilter, 'all'>, string[]> = {
+  gi: ['gi', 'both'],
+  nogi: ['nogi', 'both'],
+};
 
 /** Fallback for pre-section site.json exports (single source is now the exporter). */
 const SECTIONS_FALLBACK: Section[] = [
@@ -35,6 +43,7 @@ export default function ListView({
   onOpen: (videoId: string) => void;
 }) {
   const [sort, setSort] = useState<SortKey>('score');
+  const [gi, setGi] = useState<GiFilter>('all');
   const sections = site.sections ?? SECTIONS_FALLBACK;
 
   const rendered = useMemo(() => {
@@ -43,6 +52,7 @@ export default function ListView({
       if (v.dead) return false; // dead videos excluded everywhere
       if (sel.pos && !(v.positions || []).includes(sel.pos)) return false;
       if (sel.tech && !(v.techniques || []).includes(sel.tech)) return false;
+      if (gi !== 'all' && !GI_MATCH[gi].includes(v.gi)) return false;
       if (needle) {
         const hay = [v.title, v.channel, ...(v.techniques || []), ...(v.positions || [])]
           .join(' ')
@@ -65,7 +75,7 @@ export default function ListView({
           }),
       }))
       .filter((s) => s.videos.length > 0);
-  }, [site, query, sort, sel, sections]);
+  }, [site, query, sort, sel, sections, gi]);
 
   const label = selLabels(sel, site.tree ?? []);
 
@@ -79,6 +89,18 @@ export default function ListView({
           size="sm"
           w={215}
           aria-label="Sort"
+        />
+        <Select
+          data={[
+            { value: 'all', label: 'Gi: all' },
+            { value: 'gi', label: 'Gi' },
+            { value: 'nogi', label: 'No-Gi' },
+          ]}
+          value={gi}
+          onChange={(v) => v && setGi(v as GiFilter)}
+          size="sm"
+          w={130}
+          aria-label="Gi filter"
         />
         {selEmpty(sel) ? null : (
           <div className="flex items-center gap-2">

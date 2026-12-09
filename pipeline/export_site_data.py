@@ -147,6 +147,8 @@ def merge_videos(ranked, meta, labels, yt=None):
             if not dead_flag else "",
             "dead": dead_flag,
             "kind": label.get("kind", "unknown"),
+            # gi: gi|nogi|both|unknown (labeler field; unknown = not stated)
+            "gi": label.get("gi") or "unknown",
             "positions": label.get("positions") or [],
             "techniques": label.get("techniques") or [],
             "needs_manual": bool(label.get("needs_manual")),

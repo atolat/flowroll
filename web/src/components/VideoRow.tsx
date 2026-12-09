@@ -74,6 +74,11 @@ export default function VideoRow({
             <Badge variant="light" className={baseChip} fw={400}>
               across {video.n_months} months
             </Badge>
+            {video.gi && video.gi !== 'unknown' && (
+              <Badge variant="light" className="border-sky/40 bg-bg text-sky" fw={400}>
+                {video.gi === 'both' ? 'gi + no-gi' : video.gi}
+              </Badge>
+            )}
             {(video.positions || []).slice(0, 2).map((p) => (
               <Badge key={p} variant="light" className="border-mint/40 bg-bg text-mint" fw={400}>
                 {p.replace(/-/g, ' ')}

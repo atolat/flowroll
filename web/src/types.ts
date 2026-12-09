@@ -5,6 +5,8 @@ export interface Video {
   channel: string;
   dead: boolean;
   kind: string;
+  /** gi | nogi | both | unknown (labeler field; unknown = not stated). */
+  gi: string;
   positions: string[];
   techniques: string[];
   needs_manual: boolean;
