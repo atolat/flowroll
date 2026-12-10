@@ -36,6 +36,18 @@ posts_bjj_1y.jsonl -> mentions.jsonl -> ranked.json -> videos_meta.json
 - `export_site_data.py` — merges ranked/meta/labels/yt_stats into
   `web/public/data/site.json` + `graph.json` (run via `npm run build` in
   `web/`).
+- `transcribe.py` — M3 transcript pipeline over the learnable pool
+  (curation `usefulness == learnable` AND not dead, ordered by rank):
+  yt-dlp CLI bestaudio -> PyAV `AudioResampler` (s16/mono/16 kHz) ->
+  faster-whisper (`large-v3-turbo` int8, `word_timestamps=True`) ->
+  `data/transcripts.jsonl` (one row per video_id; per-word start/end for
+  tap-to-seek). Resume-safe (existing rows skipped; `--only` re-
+  transcribes in place); `--limit`, `--model large-v3` for the rerun
+  queue; dead/private/age-restricted land in
+  `transcripts.skipped.private.jsonl` (0o600) and count as done. Audio
+  deleted after unless `--keep-audio`. Needs a python with faster-whisper +
+  av installed (the local 3.14 tools interpreter); the whisper model loads
+  once per run (turbo int8).
 
 ## Rules
 
